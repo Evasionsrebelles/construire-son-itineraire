@@ -71,8 +71,6 @@ function etatInitial() {
     },
     budget: {
       taux: TAUX_YEN_DEFAUT,
-      // Postes : seuls ceux ajoutés manuellement sont stockés ici.
-      // Les postes auto-générés depuis l'itinéraire sont recalculés à chaque rendu.
       postesManuels: [],
       trajets: [],
       tarifsPass: {
@@ -81,7 +79,6 @@ function etatInitial() {
         '21 jours': TARIFS_PASS_YEN['21 jours']
       },
       dureePassChoisie: '7 jours',
-      // Montants saisis par l'utilisateur pour les postes auto-générés (clé = "ville|poste")
       montantsAuto: {}
     }
   };
@@ -125,7 +122,6 @@ function chargerEtat() {
       if (!state.itineraire.lignes || state.itineraire.lignes.length !== MAX_JOURS) {
         state.itineraire.lignes = creerLignesVides();
       } else {
-        // Migration : ajouter le champ hebergement s'il manque
         state.itineraire.lignes = state.itineraire.lignes.map(l => ({
           ville: l.ville || '',
           nuitA: l.nuitA || '',
@@ -141,7 +137,6 @@ function chargerEtat() {
         }));
       }
 
-      // Migration budget : ancien format (postes[]) → postesManuels + montantsAuto
       const b = state.budget || {};
       if (!Array.isArray(b.postesManuels)) {
         b.postesManuels = [];
@@ -158,15 +153,8 @@ function chargerEtat() {
         }
       }
       delete b.postes;
-
-      if (!b.montantsAuto || typeof b.montantsAuto !== 'object') {
-        b.montantsAuto = {};
-      }
-
-      if (!b.trajets || b.trajets.length !== MAX_TRAJETS) {
-        b.trajets = creerTrajetsVides();
-      }
-
+      if (!b.montantsAuto || typeof b.montantsAuto !== 'object') b.montantsAuto = {};
+      if (!b.trajets || b.trajets.length !== MAX_TRAJETS) b.trajets = creerTrajetsVides();
       const tp = b.tarifsPass || {};
       b.tarifsPass = {
         '7 jours': tp['7 jours'] === '' || tp['7 jours'] === undefined ? TARIFS_PASS_YEN['7 jours'] : tp['7 jours'],
@@ -275,7 +263,39 @@ function destinationsSaisies() {
     .filter((n, i, arr) => arr.indexOf(n) === i);
 }
 
-/* Somme des nuits par ville (à partir de "Nuit à" + "Nombre Nuits"). */
+/* Calcule quelles lignes de "Nombre Nuits" sont verrouillées par un bloc
+   de X nuits saisi sur la ligne de tête (première ligne d'une ville). */
+function lignesNuitsVerrouillees() {
+  const J = joursCalendaires();
+  const locked = new Set(); // indices verrouillés (hors ligne de tête)
+  const headIndices = new Set(); // indices de tête (où X a été saisi)
+
+  let i = 0;
+  while (i < J) {
+    const ville = (state.itineraire.lignes[i].nuitA || '').trim();
+    if (!ville) { i++; continue; }
+
+    // Trouver la fin du bloc de même ville
+    let fin = i;
+    while (fin + 1 < J && (state.itineraire.lignes[fin + 1].nuitA || '').trim() === ville) {
+      fin++;
+    }
+
+    const x = parseFloat(state.itineraire.lignes[i].nbNuits);
+    if (!isNaN(x) && x > 0) {
+      // La ligne de tête garde son X ; les suivantes dans la limite du bloc sont verrouillées
+      headIndices.add(i);
+      const limite = Math.min(i + x - 1, fin);
+      for (let k = i + 1; k <= limite; k++) {
+        locked.add(k);
+      }
+    }
+    i = fin + 1;
+  }
+
+  return { locked, headIndices };
+}
+
 function nuitsParVille() {
   const J = joursCalendaires();
   const map = new Map();
@@ -287,13 +307,9 @@ function nuitsParVille() {
     const val = isNaN(n) ? 0 : n;
     map.set(ville, (map.get(ville) || 0) + val);
   }
-  return map; // Map<ville, totalNuits>
+  return map;
 }
 
-/* Construit la liste des postes auto-générés à partir de l'itinéraire :
-   pour chaque ville distincte de "Nuit à", on crée un poste "Hébergement"
-   avec le nombre de nuits cumulé, et un poste "Autre" à 0 pour que
-   l'utilisateur puisse ajouter ses dépenses s'il le souhaite. */
 function postesAutoDepuisItineraire() {
   const map = nuitsParVille();
   const postes = [];
@@ -303,8 +319,6 @@ function postesAutoDepuisItineraire() {
   return postes;
 }
 
-/* Fusionne postes auto + postes manuels, en injectant les montants
-   saisis par l'utilisateur (via montantsAuto). */
 function postesBudgetComplets() {
   const autos = postesAutoDepuisItineraire().map(p => {
     const cle = p.ville + '|' + p.poste;
@@ -558,6 +572,7 @@ function renderItineraire() {
   const nuitsReparties = sommeNuitsReparties();
   const activiteReelle = joursActiviteReels();
   const villes = destinationsSaisies();
+  const { locked } = lignesNuitsVerrouillees();
 
   const optionsVille = (val) => {
     let opts = `<option value=""></option>`;
@@ -598,7 +613,8 @@ function renderItineraire() {
       : l.role === 'Étape' ? 'c-yellow'
       : l.role === 'Excursion' ? 'c-green' : '';
 
-    const clsNuits = l.nbNuits !== '' ? 'c-blue c-bold' : '';
+    const estVerrouille = locked.has(i);
+    const clsNuits = estVerrouille ? 'nuits-locked' : (l.nbNuits !== '' ? 'c-blue c-bold' : '');
 
     let clsReserver = '';
     if (l.aReserver) {
@@ -621,7 +637,7 @@ function renderItineraire() {
         <td class="${clsNuit} auto-w">
           <select data-itin="${i}" data-champ="nuitA" aria-label="Nuit à jour ${numJour}">${optionsVille(l.nuitA)}</select>
         </td>
-        <td class="${clsNuits}"><input type="number" class="num" min="0" step="1" data-itin="${i}" data-champ="nbNuits" value="${escapeAttr(l.nbNuits)}" aria-label="Nombre de nuits jour ${numJour}"></td>
+        <td class="${clsNuits}"><input type="number" class="num" min="0" step="1" data-itin="${i}" data-champ="nbNuits" value="${escapeAttr(l.nbNuits)}" ${estVerrouille ? 'disabled' : ''} aria-label="Nombre de nuits jour ${numJour}"></td>
         <td class="left auto-w">
           <select data-itin="${i}" data-champ="hebergement" aria-label="Type d'hébergement jour ${numJour}">${optionsListe(LISTES.hebergement, l.hebergement)}</select>
         </td>
@@ -677,6 +693,7 @@ function renderItineraire() {
     <details class="card" style="margin:.4rem 0;">
       <summary style="cursor:pointer;font-weight:700;">Aide sur les colonnes</summary>
       <ul>
+        <li><strong>Nombre Nuits</strong> — Saisissez un nombre X sur la première ligne d'une ville : les X lignes suivantes sont automatiquement verrouillées et colorées en bleu pour représenter ce bloc de nuits.</li>
         <li><strong>Type d'hébergement</strong> — Ryokan, Hôtel, Auberge, Autre. Saisie libre autorisée.</li>
         <li><strong>Rôle</strong> — Base : plusieurs nuits, on rayonne autour sans défaire ses valises. Étape : 1 à 2 nuits pour une expérience précise. Excursion : aller-retour dans la journée, sans changer d'hébergement.</li>
         <li><strong>Disponibilité</strong> — Calculée automatiquement : 0,5 pour le jour d'arrivée, le jour de départ, ou un jour de transfert avec changement d'hébergement (sauf excursion). 1 sinon. Une excursion reste un jour plein.</li>
@@ -763,7 +780,6 @@ function renderBudget() {
   let rowsA = '';
   postes.forEach((p, i) => {
     const sousTotal = (p.montant || 0) * (p.jours || 0);
-    const cle = p.auto ? p.cle : null;
     const idxManuel = p.auto ? null : p.idxManuel;
     rowsA += `
       <tr data-post-row="${i}">
@@ -965,7 +981,6 @@ function renderBudget() {
     renderBudget();
   });
 
-  // Champs des lignes du tableau A (auto ou manuelles)
   el.querySelectorAll('[data-post]').forEach(input => {
     input.addEventListener('change', (e) => {
       const i = parseInt(e.target.dataset.post, 10);
@@ -980,11 +995,9 @@ function renderBudget() {
           sauvegarder();
           renderBudget();
         }
-        // ville, poste et jours sont en lecture seule pour les lignes auto
         return;
       }
 
-      // ligne manuelle
       const idx = p.idxManuel;
       const manuel = state.budget.postesManuels[idx];
       if (!manuel) return;
@@ -996,7 +1009,6 @@ function renderBudget() {
     });
   });
 
-  // Boutons - / + (uniquement lignes manuelles : jours auto non modifiables ici)
   el.querySelectorAll('[data-step]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const i = parseInt(e.target.dataset.step, 10);
@@ -1014,7 +1026,6 @@ function renderBudget() {
     });
   });
 
-  // Suppression des lignes manuelles
   el.querySelectorAll('[data-suppr-manuel]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const idx = parseInt(e.target.dataset.supprManuel, 10);
@@ -1024,7 +1035,6 @@ function renderBudget() {
     });
   });
 
-  // Ajout d'un poste manuel
   const btnAjoutPost = el.querySelector('#btn-ajouter-post');
   if (btnAjoutPost) {
     btnAjoutPost.addEventListener('click', () => {
@@ -1044,7 +1054,6 @@ function renderBudget() {
     });
   }
 
-  // Trajets
   el.querySelectorAll('[data-traj]').forEach(input => {
     input.addEventListener('change', (e) => {
       const i = parseInt(e.target.dataset.traj, 10);
@@ -1234,7 +1243,6 @@ function importerJSON(file) {
           aReserver: l.aReserver || ''
         }));
       }
-      // Migration budget
       const b = state.budget || {};
       if (!Array.isArray(b.postesManuels)) {
         b.postesManuels = [];

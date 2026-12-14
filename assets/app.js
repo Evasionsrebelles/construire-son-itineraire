@@ -37,11 +37,11 @@ function etatInitial() {
       dateArrivee: '2027-04-04',
       dateDepart: '2027-04-23',
       dureeManuelle: '',
-      lignes: [] // rempli par creerLignesVides()
+      lignes: []
     },
     budget: {
       taux: TAUX_YEN_DEFAUT,
-      postes: [], // VIDE par défaut : l'utilisateur ajoute via le panneau
+      postes: [],
       trajets: [],
       tarifsPass: { '7 jours': 53000, '14 jours': '', '21 jours': '' },
       dureePassChoisie: '7 jours'
@@ -78,10 +78,7 @@ function chargerEtat() {
       if (!state.itineraire.lignes || state.itineraire.lignes.length !== MAX_JOURS) {
         state.itineraire.lignes = creerLignesVides();
       }
-      // Budget : postes vides par défaut, on ne les recrée pas.
-      if (!Array.isArray(state.budget.postes)) {
-        state.budget.postes = [];
-      }
+      if (!Array.isArray(state.budget.postes)) state.budget.postes = [];
       if (!state.budget.trajets || state.budget.trajets.length !== MAX_TRAJETS) {
         state.budget.trajets = creerTrajetsVides();
       }
@@ -92,7 +89,7 @@ function chargerEtat() {
     } else {
       state = etatInitial();
       state.itineraire.lignes = creerLignesVides();
-      state.budget.postes = []; // VIDE par défaut
+      state.budget.postes = [];
       state.budget.trajets = creerTrajetsVides();
     }
   } catch (e) {
@@ -181,13 +178,12 @@ function sommeNuitsReparties() {
   }, 0);
 }
 
-/* Toutes les destinations saisies (nom non vide), quelle que soit la décision.
-   Alimente les menus déroulants Ville visitée / Nuit à. */
+/* Toutes les destinations saisies (nom non vide), quelle que soit la décision. */
 function destinationsSaisies() {
   return state.destinations
     .map(d => (d.nom || '').trim())
     .filter(n => n !== '')
-    .filter((n, i, arr) => arr.indexOf(n) === i); // dédoublonnage
+    .filter((n, i, arr) => arr.indexOf(n) === i);
 }
 
 function totalBudgetQuotidien() {
@@ -245,6 +241,9 @@ function activerOnglet(id) {
     t.setAttribute('aria-selected', actif ? 'true' : 'false');
   });
   $$('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + id));
+  // Rafraîchit l'itinéraire à chaque ouverture de l'onglet pour refléter
+  // les dernières destinations saisies.
+  if (id === 'itineraire') renderItineraire();
   sauvegarder();
 }
 
@@ -353,17 +352,28 @@ function renderDestinations() {
     </p>
   `;
 
+  // Saisie du nom : mise à jour IMMÉDIATE (input) + ne re-rend que l'itinéraire
+  // (pas la table des destinations, pour ne pas perdre le focus).
   el.querySelectorAll('[data-dest]').forEach(input => {
-    input.addEventListener('change', (e) => {
+    const handler = (e) => {
       const i = parseInt(e.target.dataset.dest, 10);
       const champ = e.target.dataset.champ;
       let val = e.target.value;
       if (champ === 'duree') val = val === '' ? '' : parseInt(val, 10);
       state.destinations[i][champ] = val;
       sauvegarder();
-      renderDestinations();
-      renderItineraire(); // les listes déroulantes changent
-    });
+
+      if (champ === 'nom') {
+        // mise à jour en direct des menus de l'itinéraire
+        majMenusItineraire();
+      } else {
+        // pour décision/priorité/durée : on garde le re-rendu complet de la ligne
+        renderDestinations();
+        renderItineraire();
+      }
+    };
+    input.addEventListener('input', handler);
+    input.addEventListener('change', handler);
   });
 
   el.querySelectorAll('[data-suppr-dest]').forEach(btn => {
@@ -384,6 +394,29 @@ function renderDestinations() {
       renderDestinations();
     });
   }
+}
+
+/* Met à jour uniquement les <select> Ville visitée / Nuit à sans re-rendre
+   toute la table de l'itinéraire (préserve le focus et l'état). */
+function majMenusItineraire() {
+  const panel = document.getElementById('tab-itineraire');
+  if (!panel || !panel.classList.contains('active')) return; // pas affiché
+  const villes = destinationsSaisies();
+  panel.querySelectorAll('select[data-itin][data-champ="ville"], select[data-itin][data-champ="nuitA"]').forEach(sel => {
+    const val = sel.value;
+    const idx = parseInt(sel.dataset.itin, 10);
+    const champ = sel.dataset.champ;
+    // On reconstruit les options en conservant la valeur courante
+    const courant = state.itineraire.lignes[idx][champ] || val || '';
+    let opts = `<option value=""></option>`;
+    villes.forEach(c => {
+      opts += `<option ${c === courant ? 'selected' : ''}>${escapeAttr(c)}</option>`;
+    });
+    if (courant && villes.indexOf(courant) === -1) {
+      opts += `<option selected>${escapeAttr(courant)}</option>`;
+    }
+    sel.innerHTML = opts;
+  });
 }
 
 /* ---------- MON ITINÉRAIRE ---------- */
@@ -592,7 +625,6 @@ function renderBudget() {
   const passPrix = prixPassChoisi();
   const dureePass = state.budget.dureePassChoisie;
 
-  // Lignes du tableau A (peut être vide)
   let rowsA = '';
   state.budget.postes.forEach((p, i) => {
     const jours = p.base === 'nuits' ? N : J;
@@ -613,7 +645,6 @@ function renderBudget() {
     rowsA = `<tr><td colspan="6" class="left note" style="text-align:center;">Aucun poste pour l'instant. Cliquez sur « Ajouter un poste » ci-dessous.</td></tr>`;
   }
 
-  // Lignes du tableau B (trajets)
   let rowsB = '';
   state.budget.trajets.forEach((t, i) => {
     rowsB += `
@@ -625,7 +656,6 @@ function renderBudget() {
     `;
   });
 
-  // Comparatif
   let comparatifHtml = '';
   if (passPrix === null) {
     comparatifHtml = `
@@ -788,7 +818,6 @@ function renderBudget() {
     les billets à l'unité sont souvent moins chers.</p>
   `;
 
-  // Écouteurs
   el.querySelector('#taux-yen').addEventListener('change', (e) => {
     state.budget.taux = e.target.value === '' ? TAUX_YEN_DEFAUT : parseFloat(e.target.value);
     sauvegarder();
@@ -816,7 +845,6 @@ function renderBudget() {
     });
   });
 
-  // Ajout d'un poste via le panneau
   const btnAjoutPost = el.querySelector('#btn-ajouter-post');
   if (btnAjoutPost) {
     btnAjoutPost.addEventListener('click', () => {
@@ -826,15 +854,10 @@ function renderBudget() {
       const base = el.querySelector('#new-poste-base').value;
       const montant = montantStr === '' ? '' : parseFloat(montantStr);
 
-      if (!region) {
-        alert('Indiquez une région.');
-        return;
-      }
+      if (!region) { alert('Indiquez une région.'); return; }
       if (montantStr !== '' && (isNaN(montant) || montant < 0)) {
-        alert('Le budget / jour doit être un nombre positif.');
-        return;
+        alert('Le budget / jour doit être un nombre positif.'); return;
       }
-
       state.budget.postes.push({ region, poste, montant, base });
       sauvegarder();
       renderBudget();
@@ -1098,7 +1121,7 @@ function exporterXLSX() {
   const J = joursCalendaires();
   const N = nuitsCalendaires();
 
-  // --- Feuille 1 : Destinations ---
+  // Feuille 1 : Destinations
   const destData = [['Destination envisagée', 'Priorité', 'Durée envisagée (jours)', 'Décision']];
   state.destinations.forEach(d => {
     destData.push([d.nom || '', d.priorite || '', d.duree === '' ? '' : d.duree, d.decision || '']);
@@ -1107,7 +1130,7 @@ function exporterXLSX() {
   wsDest['!cols'] = [{ wch: 28 }, { wch: 16 }, { wch: 22 }, { wch: 16 }];
   XLSX.utils.book_append_sheet(wb, wsDest, 'Destinations');
 
-  // --- Feuille 2 : Itinéraire ---
+  // Feuille 2 : Itinéraire
   const itinData = [[
     'Jour', 'Date', 'Ville visitée', 'Nuit à', 'Nombre Nuits',
     'Programme / idées', 'Transport utilisé', 'Durée transport',
@@ -1137,7 +1160,7 @@ function exporterXLSX() {
   ];
   XLSX.utils.book_append_sheet(wb, wsItin, 'Itinéraire');
 
-  // --- Feuille 3 : Budget ---
+  // Feuille 3 : Budget
   const budgetData = [];
   budgetData.push(['A. Budget quotidien estimé — en euros, par région']);
   budgetData.push(['Région', 'Poste de dépense', 'Budget / jour (€)', 'Jours concernés', 'Sous-total (€)']);

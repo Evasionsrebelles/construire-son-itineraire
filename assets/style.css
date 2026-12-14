@@ -136,6 +136,18 @@ td.wide input[type="text"] {
   text-overflow: ellipsis;
 }
 
+/* Cellules "Nombre Nuits" verrouillées par un bloc de nuits */
+td.nuits-locked {
+  background: var(--blue-bg) !important;
+  color: var(--blue-fg);
+  font-weight: 700;
+  cursor: not-allowed;
+}
+td.nuits-locked input {
+  pointer-events: none;
+  background: transparent;
+}
+
 .nb-stepper {
   display: inline-flex;
   align-items: center;

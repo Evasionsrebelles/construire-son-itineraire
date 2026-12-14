@@ -249,11 +249,62 @@ function joursActiviteReels() {
   return total;
 }
 
+/* Détecte les blocs de nuits verrouillés.
+   Pour chaque ligne de tête (première d'un bloc de même "Nuit à"),
+   si X = nbNuits > 0, alors les X lignes (tête incluse) sont verrouillées.
+   Retourne aussi pour chaque ligne son indice de bloc (couleur) et sa position dans le bloc. */
+function blocsNuits() {
+  const J = joursCalendaires();
+  const locked = new Set();
+  const head = new Set();
+  const headX = new Map();
+  const blocIndex = new Map(); // idx -> numéro de bloc (couleur)
+  const blocDebut = new Set(); // idx -> début de bloc
+
+  let i = 0;
+  let numBloc = 0;
+  while (i < J) {
+    const ville = (state.itineraire.lignes[i].nuitA || '').trim();
+    if (!ville) { i++; continue; }
+
+    let fin = i;
+    while (fin + 1 < J && (state.itineraire.lignes[fin + 1].nuitA || '').trim() === ville) {
+      fin++;
+    }
+
+    blocDebut.add(i);
+    for (let k = i; k <= fin; k++) blocIndex.set(k, numBloc);
+
+    const x = parseInt(state.itineraire.lignes[i].nbNuits, 10);
+    if (!isNaN(x) && x > 0) {
+      head.add(i);
+      headX.set(i, x);
+      const limite = Math.min(i + x - 1, fin);
+      for (let k = i; k <= limite; k++) locked.add(k);
+    }
+    numBloc++;
+    i = fin + 1;
+  }
+  return { locked, head, headX, blocIndex, blocDebut };
+}
+
 function sommeNuitsReparties() {
-  return state.itineraire.lignes.reduce((acc, l) => {
-    const n = parseFloat(l.nbNuits);
-    return acc + (isNaN(n) ? 0 : n);
-  }, 0);
+  const J = joursCalendaires();
+  const { locked, head } = blocsNuits();
+  let total = 0;
+  for (let i = 0; i < J; i++) {
+    const l = state.itineraire.lignes[i];
+    if (locked.has(i)) {
+      if (head.has(i)) {
+        const x = parseInt(l.nbNuits, 10);
+        if (!isNaN(x)) total += x;
+      }
+    } else {
+      const n = parseFloat(l.nbNuits);
+      if (!isNaN(n)) total += n;
+    }
+  }
+  return total;
 }
 
 function destinationsSaisies() {
@@ -263,49 +314,26 @@ function destinationsSaisies() {
     .filter((n, i, arr) => arr.indexOf(n) === i);
 }
 
-/* Calcule quelles lignes de "Nombre Nuits" sont verrouillées par un bloc
-   de X nuits saisi sur la ligne de tête (première ligne d'une ville). */
-function lignesNuitsVerrouillees() {
-  const J = joursCalendaires();
-  const locked = new Set(); // indices verrouillés (hors ligne de tête)
-  const headIndices = new Set(); // indices de tête (où X a été saisi)
-
-  let i = 0;
-  while (i < J) {
-    const ville = (state.itineraire.lignes[i].nuitA || '').trim();
-    if (!ville) { i++; continue; }
-
-    // Trouver la fin du bloc de même ville
-    let fin = i;
-    while (fin + 1 < J && (state.itineraire.lignes[fin + 1].nuitA || '').trim() === ville) {
-      fin++;
-    }
-
-    const x = parseFloat(state.itineraire.lignes[i].nbNuits);
-    if (!isNaN(x) && x > 0) {
-      // La ligne de tête garde son X ; les suivantes dans la limite du bloc sont verrouillées
-      headIndices.add(i);
-      const limite = Math.min(i + x - 1, fin);
-      for (let k = i + 1; k <= limite; k++) {
-        locked.add(k);
-      }
-    }
-    i = fin + 1;
-  }
-
-  return { locked, headIndices };
-}
-
 function nuitsParVille() {
   const J = joursCalendaires();
+  const { locked, head } = blocsNuits();
   const map = new Map();
   for (let i = 0; i < J; i++) {
     const l = state.itineraire.lignes[i];
     const ville = (l.nuitA || '').trim();
     if (!ville) continue;
-    const n = parseFloat(l.nbNuits);
-    const val = isNaN(n) ? 0 : n;
-    map.set(ville, (map.get(ville) || 0) + val);
+
+    let n = 0;
+    if (locked.has(i)) {
+      if (head.has(i)) {
+        const x = parseInt(l.nbNuits, 10);
+        n = isNaN(x) ? 0 : x;
+      }
+    } else {
+      const v = parseFloat(l.nbNuits);
+      n = isNaN(v) ? 0 : v;
+    }
+    map.set(ville, (map.get(ville) || 0) + n);
   }
   return map;
 }
@@ -572,7 +600,7 @@ function renderItineraire() {
   const nuitsReparties = sommeNuitsReparties();
   const activiteReelle = joursActiviteReels();
   const villes = destinationsSaisies();
-  const { locked } = lignesNuitsVerrouillees();
+  const { locked, head, headX, blocIndex } = blocsNuits();
 
   const optionsVille = (val) => {
     let opts = `<option value=""></option>`;
@@ -596,6 +624,7 @@ function renderItineraire() {
     return opts;
   };
 
+  const PALETTE = 6;
   let rows = '';
   for (let i = 0; i < J; i++) {
     const l = state.itineraire.lignes[i];
@@ -614,7 +643,11 @@ function renderItineraire() {
       : l.role === 'Excursion' ? 'c-green' : '';
 
     const estVerrouille = locked.has(i);
+    const estTeteVerrou = head.has(i);
     const clsNuits = estVerrouille ? 'nuits-locked' : (l.nbNuits !== '' ? 'c-blue c-bold' : '');
+
+    const idxBloc = blocIndex.has(i) ? (blocIndex.get(i) % PALETTE) : null;
+    const clsBloc = idxBloc !== null ? ('bloc-' + idxBloc) : '';
 
     let clsReserver = '';
     if (l.aReserver) {
@@ -627,17 +660,29 @@ function renderItineraire() {
       }
     }
 
+    let cellNuitsHtml;
+    if (estVerrouille) {
+      // Verrouillé : valeur figée, pas de modification possible
+      const valeur = estTeteVerrou ? (headX.get(i) || '') : '';
+      const bouton = estTeteVerrou
+        ? `<button type="button" class="nuits-unlock-btn" data-unlock="${i}" title="Déverrouiller ce bloc" aria-label="Déverrouiller le bloc de nuits">🔓</button>`
+        : '';
+      cellNuitsHtml = `<div class="nuits-lock-cell"><span>${valeur}</span>${bouton}</div>`;
+    } else {
+      cellNuitsHtml = `<input type="number" class="num" min="0" step="1" data-itin="${i}" data-champ="nbNuits" value="${escapeAttr(l.nbNuits)}" aria-label="Nombre de nuits jour ${numJour}">`;
+    }
+
     rows += `
       <tr>
         <td>${numJour}</td>
         <td>${dateJour ? formatDateFr(dateJour, true) : ''}</td>
-        <td class="left auto-w">
+        <td class="left auto-w ${clsBloc}">
           <select data-itin="${i}" data-champ="ville" aria-label="Ville visitée jour ${numJour}">${optionsVille(l.ville)}</select>
         </td>
-        <td class="${clsNuit} auto-w">
+        <td class="${clsBloc} auto-w">
           <select data-itin="${i}" data-champ="nuitA" aria-label="Nuit à jour ${numJour}">${optionsVille(l.nuitA)}</select>
         </td>
-        <td class="${clsNuits}"><input type="number" class="num" min="0" step="1" data-itin="${i}" data-champ="nbNuits" value="${escapeAttr(l.nbNuits)}" ${estVerrouille ? 'disabled' : ''} aria-label="Nombre de nuits jour ${numJour}"></td>
+        <td class="${clsNuits}">${cellNuitsHtml}</td>
         <td class="left auto-w">
           <select data-itin="${i}" data-champ="hebergement" aria-label="Type d'hébergement jour ${numJour}">${optionsListe(LISTES.hebergement, l.hebergement)}</select>
         </td>
@@ -693,7 +738,8 @@ function renderItineraire() {
     <details class="card" style="margin:.4rem 0;">
       <summary style="cursor:pointer;font-weight:700;">Aide sur les colonnes</summary>
       <ul>
-        <li><strong>Nombre Nuits</strong> — Saisissez un nombre X sur la première ligne d'une ville : les X lignes suivantes sont automatiquement verrouillées et colorées en bleu pour représenter ce bloc de nuits.</li>
+        <li><strong>Nombre Nuits</strong> — Saisissez un nombre X sur la première ligne d'un bloc de même « Nuit à » : les X lignes du bloc sont verrouillées (fond coloré, champ figé). Cliquez sur 🔓 sur la ligne de tête pour déverrouiller le bloc.</li>
+        <li><strong>Couleurs par bloc</strong> — Chaque bloc consécutif de « Nuit à » reçoit une teinte différente pour distinguer les étapes.</li>
         <li><strong>Type d'hébergement</strong> — Ryokan, Hôtel, Auberge, Autre. Saisie libre autorisée.</li>
         <li><strong>Rôle</strong> — Base : plusieurs nuits, on rayonne autour sans défaire ses valises. Étape : 1 à 2 nuits pour une expérience précise. Excursion : aller-retour dans la journée, sans changer d'hébergement.</li>
         <li><strong>Disponibilité</strong> — Calculée automatiquement : 0,5 pour le jour d'arrivée, le jour de départ, ou un jour de transfert avec changement d'hébergement (sauf excursion). 1 sinon. Une excursion reste un jour plein.</li>
@@ -741,6 +787,21 @@ function renderItineraire() {
     state.itineraire.dureeManuelle = e.target.value;
     sauvegarder();
     renderItineraire();
+  });
+
+  // Déverrouillage d'un bloc via 🔓
+  el.querySelectorAll('[data-unlock]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const i = parseInt(e.target.dataset.unlock, 10);
+      state.itineraire.lignes[i].nbNuits = '';
+      // On nettoie aussi les nbNuits des lignes suivantes verrouillées du même bloc
+      const { locked } = blocsNuits();
+      locked.forEach(idx => {
+        if (idx !== i) state.itineraire.lignes[idx].nbNuits = '';
+      });
+      sauvegarder();
+      renderItineraire();
+    });
   });
 
   el.querySelectorAll('[data-itin]').forEach(input => {

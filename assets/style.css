@@ -136,27 +136,28 @@ td.wide input[type="text"] {
   text-overflow: ellipsis;
 }
 
-/* Verrouillage des lignes du bloc (hors tête) */
+/* Verrouillage des lignes du bloc (hors tête) : on garde la couleur du bloc
+   et on ajoute un léger effet pour signaler l'état verrouillé. */
 td.nuits-locked {
-  background: var(--blue-bg) !important;
-  color: var(--blue-fg);
+  color: var(--text);
   font-weight: 700;
   cursor: not-allowed;
+  filter: saturate(0.95) brightness(0.98);
 }
 td.nuits-locked input {
   pointer-events: none;
   background: transparent;
-  color: var(--blue-fg);
+  color: var(--text);
   font-weight: 700;
 }
 
-/* Couleurs par bloc (Nuit à / Ville visitée) */
-td.bloc-0 { background: #E8F0FE; } /* bleu */
-td.bloc-1 { background: #E6F4EA; } /* vert */
-td.bloc-2 { background: #FEF7E0; } /* jaune */
-td.bloc-3 { background: #FCE8E6; } /* rouge doux */
-td.bloc-4 { background: #F3E8FD; } /* violet doux */
-td.bloc-5 { background: #E0F7FA; } /* cyan doux */
+/* Palette de couleurs par bloc (utilisée sur Ville visitée, Nuit à et Nombre Nuits) */
+td.bloc-0 { background: #E8F0FE; }
+td.bloc-1 { background: #E6F4EA; }
+td.bloc-2 { background: #FEF7E0; }
+td.bloc-3 { background: #FCE8E6; }
+td.bloc-4 { background: #F3E8FD; }
+td.bloc-5 { background: #E0F7FA; }
 
 .nb-stepper {
   display: inline-flex;

@@ -31,7 +31,6 @@ body {
 .app-header h1 { margin: 0; font-size: 1.6rem; }
 .subtitle { margin: .3rem 0 0; font-size: .85rem; color: #ccc; font-style: italic; }
 
-/* Onglets */
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -62,7 +61,6 @@ h2, h3 { text-align: center; }
 h2 { font-size: 1.25rem; margin: .8rem 0; }
 h3 { font-size: 1.05rem; margin: .8rem 0 .4rem; }
 
-/* Cartes d'aide */
 .card {
   background: #fff;
   border: 1px solid var(--border);
@@ -73,7 +71,6 @@ h3 { font-size: 1.05rem; margin: .8rem 0 .4rem; }
 .card h3 { margin-top: 0; }
 .card ul { margin: .3rem 0; padding-left: 1.2rem; }
 
-/* Tableaux */
 .table-wrap { overflow-x: auto; margin: .6rem 0; }
 table {
   width: 100%;
@@ -98,7 +95,6 @@ th {
 td { text-align: center; }
 td.left { text-align: left; }
 
-/* Cellules colorées */
 .c-green  { background: var(--green-bg);  color: var(--green-fg); }
 .c-red    { background: var(--red-bg);    color: var(--red-fg); }
 .c-yellow { background: var(--yellow-bg); color: var(--yellow-fg); }
@@ -106,7 +102,6 @@ td.left { text-align: left; }
 .c-grey   { color: #9AA0A6; }
 .c-bold   { font-weight: 700; }
 
-/* Champs : largeur automatique selon le contenu */
 input, select, textarea {
   font: inherit;
   padding: .25rem .35rem;
@@ -126,8 +121,6 @@ td input:focus, td select:focus { background: #fff; }
 
 .num { text-align: center; }
 
-/* Largeur dynamique : les champs dans les cellules prennent la largeur
-   calculée par JS (variable --w sur l'élément parent td). */
 td.auto-w input[type="text"],
 td.auto-w select {
   width: var(--w, 100%);
@@ -135,14 +128,12 @@ td.auto-w select {
   text-overflow: ellipsis;
 }
 
-/* Colonnes à texte long : largeur raisonnable, texte tronqué proprement */
 td.wide input[type="text"] {
   width: 100%;
   min-width: 180px;
   text-overflow: ellipsis;
 }
 
-/* Barre de suivi */
 .track-bar {
   text-align: center;
   font-weight: 700;
@@ -154,7 +145,6 @@ td.wide input[type="text"] {
 }
 .track-bar.ok { background: var(--green-bg); color: var(--green-fg); }
 
-/* Paramètres d'en-tête */
 .params {
   display: flex;
   flex-wrap: wrap;
@@ -181,7 +171,6 @@ td.wide input[type="text"] {
   text-align: center;
 }
 
-/* Comparatif budget */
 .comparatif {
   text-align: center;
   font-weight: 700;
@@ -200,7 +189,6 @@ td.wide input[type="text"] {
   margin: .3rem 0;
 }
 
-/* Lien Navitime */
 .navitime-link {
   text-align: center;
   margin: .2rem 0 .8rem;
@@ -217,7 +205,6 @@ td.wide input[type="text"] {
 }
 .navitime-link a:hover { text-decoration: underline; }
 
-/* Boutons */
 .btn {
   border: 1px solid var(--border);
   background: #fff;
@@ -242,7 +229,6 @@ td.wide input[type="text"] {
   margin-top: 1.5rem;
 }
 
-/* Étiquette exemple */
 .badge-exemple {
   display: inline-block;
   background: var(--yellow-bg);
@@ -253,7 +239,6 @@ td.wide input[type="text"] {
   margin: .4rem auto;
 }
 
-/* Panneau "Ajouter un poste" */
 .add-poste-panel {
   background: #fff;
   border: 1px dashed var(--border);
@@ -278,7 +263,6 @@ td.wide input[type="text"] {
 }
 .add-poste-panel input[type="number"] { width: 110px; }
 
-/* Accessibilité */
 .visually-hidden {
   position: absolute; width: 1px; height: 1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;

@@ -21,12 +21,36 @@ const LISTES = {
   postesBudget: ['Hébergement', 'Nourriture', 'Transports locaux', 'Activités / visites', 'Shopping / divers', 'Autre']
 };
 
-/* Tarifs JR Pass 2026 (classe ordinaire, adulte) en YENS */
 const TARIFS_PASS_YEN = {
   '7 jours': 53000,
   '14 jours': 84000,
   '21 jours': 105000
 };
+
+/* Anciens postes pré-remplis (versions précédentes) : signature exacte
+   pour les purger automatiquement du localStorage. */
+const ANCIENS_POSTES_PREDEFINIS = [
+  { region: 'Kantō (Tokyo)', poste: 'Hébergement', montant: 140, base: 'nuits' },
+  { region: 'Kantō (Tokyo)', poste: 'Nourriture', montant: 35, base: 'jours' },
+  { region: 'Kantō (Tokyo)', poste: 'Transports locaux', montant: 10, base: 'jours' },
+  { region: 'Kantō (Tokyo)', poste: 'Activités / visites', montant: 15, base: 'jours' },
+  { region: 'Kantō (Tokyo)', poste: 'Shopping / divers', montant: 15, base: 'jours' },
+  { region: 'Kyoto', poste: 'Hébergement', montant: 140, base: 'nuits' },
+  { region: 'Kyoto', poste: 'Nourriture', montant: 35, base: 'jours' },
+  { region: 'Kyoto', poste: 'Transports locaux', montant: 10, base: 'jours' },
+  { region: 'Kyoto', poste: 'Activités / visites', montant: 15, base: 'jours' },
+  { region: 'Kyoto', poste: 'Shopping / divers', montant: 15, base: 'jours' },
+  { region: 'Osaka', poste: 'Hébergement', montant: 105, base: 'nuits' },
+  { region: 'Osaka', poste: 'Nourriture', montant: 35, base: 'jours' },
+  { region: 'Osaka', poste: 'Transports locaux', montant: 10, base: 'jours' },
+  { region: 'Osaka', poste: 'Activités / visites', montant: 15, base: 'jours' },
+  { region: 'Osaka', poste: 'Shopping / divers', montant: 15, base: 'jours' },
+  { region: 'Ouest (Hiroshima)', poste: 'Hébergement', montant: 85, base: 'nuits' },
+  { region: 'Ouest (Hiroshima)', poste: 'Nourriture', montant: 30, base: 'jours' },
+  { region: 'Ouest (Hiroshima)', poste: 'Transports locaux', montant: 10, base: 'jours' },
+  { region: 'Ouest (Hiroshima)', poste: 'Activités / visites', montant: 15, base: 'jours' },
+  { region: 'Ouest (Hiroshima)', poste: 'Shopping / divers', montant: 10, base: 'jours' }
+];
 
 /* ----------------------------- ÉTAT GLOBAL ------------------------------- */
 
@@ -48,9 +72,8 @@ function etatInitial() {
     },
     budget: {
       taux: TAUX_YEN_DEFAUT,
-      postes: [],           // VIDE par défaut : l'utilisateur ajoute via le panneau
+      postes: [],                 // TOUJOURS vide par défaut
       trajets: [],
-      // Tarifs 2026 en YENS ; convertis en € à l'affichage via le taux.
       tarifsPass: {
         '7 jours': TARIFS_PASS_YEN['7 jours'],
         '14 jours': TARIFS_PASS_YEN['14 jours'],
@@ -78,6 +101,16 @@ function creerTrajetsVides() {
   return t;
 }
 
+/* Renvoie true si le poste correspond à l'un des anciens pré-remplissages. */
+function estAncienPostePredefini(p) {
+  return ANCIENS_POSTES_PREDEFINIS.some(old =>
+    old.region === p.region &&
+    old.poste === p.poste &&
+    Number(old.montant) === Number(p.montant) &&
+    old.base === p.base
+  );
+}
+
 let state = null;
 
 function chargerEtat() {
@@ -87,14 +120,27 @@ function chargerEtat() {
       const parsed = JSON.parse(raw);
       const base = etatInitial();
       state = Object.assign(base, parsed);
+
       if (!state.itineraire.lignes || state.itineraire.lignes.length !== MAX_JOURS) {
         state.itineraire.lignes = creerLignesVides();
       }
-      if (!Array.isArray(state.budget.postes)) state.budget.postes = [];
+
+      // Purge des anciens postes pré-remplis (migration douce)
+      if (Array.isArray(state.budget.postes)) {
+        const avant = state.budget.postes.length;
+        state.budget.postes = state.budget.postes.filter(p => !estAncienPostePredefini(p));
+        // Si la purge a retiré des postes, on sauvegarde tout de suite
+        if (state.budget.postes.length !== avant) {
+          sauvegarder();
+        }
+      } else {
+        state.budget.postes = [];
+      }
+
       if (!state.budget.trajets || state.budget.trajets.length !== MAX_TRAJETS) {
         state.budget.trajets = creerTrajetsVides();
       }
-      // Fusion des tarifs pass pour garantir les tarifs 2026 par défaut
+
       const tp = state.budget.tarifsPass || {};
       state.budget.tarifsPass = {
         '7 jours': tp['7 jours'] === '' || tp['7 jours'] === undefined ? TARIFS_PASS_YEN['7 jours'] : tp['7 jours'],
@@ -194,7 +240,6 @@ function sommeNuitsReparties() {
   }, 0);
 }
 
-/* Toutes les destinations saisies (nom non vide), quelle que soit la décision. */
 function destinationsSaisies() {
   return state.destinations
     .map(d => (d.nom || '').trim())
@@ -229,7 +274,7 @@ function prixPassChoisi() {
   const n = parseFloat(brut);
   if (isNaN(n)) return null;
   const taux = parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT;
-  return n / taux; // tarifs stockés en YENS
+  return n / taux;
 }
 
 /* ----------------------------- LARGEUR AUTO ------------------------------ */
@@ -248,7 +293,7 @@ function largeurTexau(texte, gras) {
   }
   _mirror.style.font = (gras ? '700 ' : '') + '13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
   _mirror.textContent = texte || '';
-  return Math.ceil(_mirror.getBoundingClientRect().width) + 28; // padding + flèche select
+  return Math.ceil(_mirror.getBoundingClientRect().width) + 28;
 }
 
 function appliquerLargeursAuto(container) {
@@ -444,7 +489,6 @@ function renderDestinations() {
   appliquerLargeursAuto(el);
 }
 
-/* Met à jour uniquement les <select> Ville visitée / Nuit à. */
 function majMenusItineraire() {
   const panel = document.getElementById('tab-itineraire');
   if (!panel || !panel.classList.contains('active')) return;
@@ -877,7 +921,7 @@ function renderBudget() {
   });
 
   el.querySelectorAll('[data-post]').forEach(input => {
-    const handler = (e) => {
+    input.addEventListener('change', (e) => {
       const i = parseInt(e.target.dataset.post, 10);
       const champ = e.target.dataset.champ;
       let val = e.target.value;
@@ -885,8 +929,7 @@ function renderBudget() {
       state.budget.postes[i][champ] = val;
       sauvegarder();
       renderBudget();
-    };
-    input.addEventListener('change', handler);
+    });
   });
 
   el.querySelectorAll('[data-suppr-post]').forEach(btn => {
@@ -1088,6 +1131,8 @@ function importerJSON(file) {
         state.itineraire.lignes = creerLignesVides();
       }
       if (!Array.isArray(state.budget.postes)) state.budget.postes = [];
+      // Purge aussi les anciens pré-remplis lors d'un import
+      state.budget.postes = state.budget.postes.filter(p => !estAncienPostePredefini(p));
       if (!state.budget.trajets || state.budget.trajets.length !== MAX_TRAJETS) {
         state.budget.trajets = creerTrajetsVides();
       }
@@ -1168,7 +1213,6 @@ function exporterXLSX() {
   const N = nuitsCalendaires();
   const taux = parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT;
 
-  // Feuille 1 : Destinations
   const destData = [['Destination envisagée', 'Priorité', 'Durée envisagée (jours)', 'Décision']];
   state.destinations.forEach(d => {
     destData.push([d.nom || '', d.priorite || '', d.duree === '' ? '' : d.duree, d.decision || '']);
@@ -1177,7 +1221,6 @@ function exporterXLSX() {
   wsDest['!cols'] = [{ wch: 28 }, { wch: 16 }, { wch: 22 }, { wch: 16 }];
   XLSX.utils.book_append_sheet(wb, wsDest, 'Destinations');
 
-  // Feuille 2 : Itinéraire
   const itinData = [[
     'Jour', 'Date', 'Ville visitée', 'Nuit à', 'Nombre Nuits',
     'Programme / idées', 'Transport utilisé', 'Durée transport',
@@ -1207,7 +1250,6 @@ function exporterXLSX() {
   ];
   XLSX.utils.book_append_sheet(wb, wsItin, 'Itinéraire');
 
-  // Feuille 3 : Budget
   const budgetData = [];
   budgetData.push(['A. Budget quotidien estimé — en euros, par région']);
   budgetData.push(['Région', 'Poste de dépense', 'Budget / jour (€)', 'Jours concernés', 'Sous-total (€)']);

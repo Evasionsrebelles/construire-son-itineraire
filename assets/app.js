@@ -249,11 +249,10 @@ function joursActiviteReels() {
   return total;
 }
 
-/* Détecte les blocs de nuits : chaque suite consécutive de lignes ayant
-   la même valeur dans "Nuit à" forme un bloc. La première ligne du bloc
-   est la "tête" : c'est là que l'utilisateur saisit X.
-   Les X-1 lignes suivantes du bloc sont verrouillées (locked).
-   Retourne { locked, head, headX, blocIndex }. */
+/* Détecte les blocs : chaque suite consécutive de lignes ayant la même
+   valeur dans "Nuit à" forme un bloc. La tête est la première ligne ;
+   X = nbNuits sur la tête, les X-1 lignes suivantes (dans la limite du bloc
+   ou du nombre total de jours) sont verrouillées. */
 function blocsNuits() {
   const J = joursCalendaires();
   const locked = new Set();
@@ -289,7 +288,6 @@ function blocsNuits() {
   return { locked, head, headX, blocIndex };
 }
 
-/* Somme brute (avant plafonnement) : têtes X + lignes non verrouillées. */
 function sommeNuitsReparties() {
   const J = joursCalendaires();
   const { locked, head } = blocsNuits();
@@ -307,10 +305,7 @@ function sommeNuitsReparties() {
   return total;
 }
 
-/* Plafonne l'ensemble des nbNuits pour que la somme ne dépasse jamais
-   le nombre total de nuits réelles (J - 1). Parcourt dans l'ordre des
-   lignes, accorde les nuits disponibles aux têtes (et lignes hors bloc)
-   et met à 0 les lignes qui dépasseraient. */
+/* Plafonne les nbNuits pour que la somme ne dépasse jamais Nuits = J - 1. */
 function plafonnerNuitsReparties() {
   const J = joursCalendaires();
   const max = nuitsCalendaires();
@@ -319,27 +314,22 @@ function plafonnerNuitsReparties() {
 
   for (let i = 0; i < J; i++) {
     const l = state.itineraire.lignes[i];
-    if (locked.has(i)) continue; // déjà couvert par la tête du bloc
+    if (locked.has(i)) continue;
 
     if (head.has(i)) {
       const x = parseInt(l.nbNuits, 10);
       if (isNaN(x) || x <= 0) continue;
       const accorde = Math.min(x, restant);
-      if (accorde !== x) {
-        l.nbNuits = accorde > 0 ? accorde : '';
-      }
+      if (accorde !== x) l.nbNuits = accorde > 0 ? accorde : '';
       restant -= accorde;
     } else {
       const n = parseFloat(l.nbNuits);
       if (isNaN(n) || n <= 0) continue;
       const accorde = Math.min(n, restant);
-      if (accorde !== n) {
-        l.nbNuits = accorde > 0 ? accorde : '';
-      }
+      if (accorde !== n) l.nbNuits = accorde > 0 ? accorde : '';
       restant -= accorde;
     }
     if (restant <= 0) {
-      // On nettoie les têtes restantes qui dépasseraient
       for (let k = i + 1; k < J; k++) {
         if (locked.has(k)) continue;
         const lk = state.itineraire.lignes[k];
@@ -347,6 +337,71 @@ function plafonnerNuitsReparties() {
         if (!isNaN(v) && v > 0) lk.nbNuits = '';
       }
       break;
+    }
+  }
+}
+
+/* Propage la ville de "Nuit à" sur les X-1 lignes suivantes à partir de idx.
+   Nettoie les "Nuit à" des lignes qui étaient couvertes avant et qui ne le
+   sont plus (si X a diminué ou si la ville a changé). */
+function propagerVilleSurNuits(idx) {
+  const J = joursCalendaires();
+  if (!J) return;
+  const ligne = state.itineraire.lignes[idx];
+  const ville = (ligne.nuitA || '').trim();
+  if (!ville) return;
+
+  // Chercher la fin du bloc courant (même ville)
+  let fin = idx;
+  while (fin + 1 < J && (state.itineraire.lignes[fin + 1].nuitA || '').trim() === ville) {
+    fin++;
+  }
+
+  const x = parseInt(ligne.nbNuits, 10);
+  const couverture = (!isNaN(x) && x > 0) ? Math.min(x, J - idx) : 1;
+  const finCouverte = Math.min(idx + couverture - 1, J - 1);
+
+  // Étendre le bloc vers le bas avec la ville tant qu'on reste sous la couverture
+  // et qu'on n'écrase pas une autre ville (on écrase une ville vide uniquement,
+  // ou une ville identique).
+  for (let k = idx + 1; k <= finCouverte; k++) {
+    const lk = state.itineraire.lignes[k];
+    if ((lk.nuitA || '').trim() === '' || lk.nuitA === ville) {
+      lk.nuitA = ville;
+    } else {
+      // Si la ligne suivante appartient déjà à un autre bloc, on s'arrête :
+      // l'utilisateur devra ajuster le X pour couvrir moins de jours.
+      break;
+    }
+  }
+
+  // Nettoyer les "Nuit à" qui ne sont plus couvertes après réduction de X
+  // (uniquement dans le bloc précédent qui avait la même ville et qui dépassait)
+  for (let k = finCouverte + 1; k <= fin; k++) {
+    // On ne nettoie que si la ligne avait été remplie automatiquement
+    // (même ville) et que X ne couvre plus cette ligne.
+    const lk = state.itineraire.lignes[k];
+    if ((lk.nuitA || '').trim() === ville) {
+      lk.nuitA = '';
+    }
+  }
+}
+
+/* Recalcule la propagation pour toutes les lignes de tête (utile après import
+   ou changement de dates). */
+function propagerToutesLesVilles() {
+  const J = joursCalendaires();
+  const traites = new Set();
+  for (let i = 0; i < J; i++) {
+    if (traites.has(i)) continue;
+    const l = state.itineraire.lignes[i];
+    const ville = (l.nuitA || '').trim();
+    if (!ville) continue;
+    const x = parseInt(l.nbNuits, 10);
+    if (!isNaN(x) && x > 0) {
+      propagerVilleSurNuits(i);
+      const couverture = Math.min(x, J - i);
+      for (let k = i; k < i + couverture; k++) traites.add(k);
     }
   }
 }
@@ -448,6 +503,7 @@ const $$ = (sel) => document.querySelectorAll(sel);
 
 function renderAll() {
   plafonnerNuitsReparties();
+  propagerToutesLesVilles();
   renderAide();
   renderDestinations();
   renderItineraire();
@@ -690,8 +746,6 @@ function renderItineraire() {
     const idxBloc = blocIndex.has(i) ? (blocIndex.get(i) % PALETTE) : null;
     const clsBloc = idxBloc !== null ? ('bloc-' + idxBloc) : '';
 
-    // Nombre Nuits : partage la couleur du bloc (cohérence visuelle).
-    // Les lignes verrouillées ajoutent la classe nuits-locked.
     const clsNuits = clsBloc + (estVerrouille ? ' nuits-locked' : '');
 
     let clsReserver = '';
@@ -780,7 +834,7 @@ function renderItineraire() {
     <details class="card" style="margin:.4rem 0;">
       <summary style="cursor:pointer;font-weight:700;">Aide sur les colonnes</summary>
       <ul>
-        <li><strong>Nombre Nuits</strong> — Saisissez un nombre X sur la première ligne d'un bloc de même « Nuit à » : les X-1 lignes suivantes sont verrouillées (même couleur que le bloc, champ figé). La ligne de tête reste modifiable : changez X ou videz le champ pour ajuster/déverrouiller.</li>
+        <li><strong>Nombre Nuits</strong> — Saisissez un nombre X sur la première ligne d'un bloc de même « Nuit à » : la ville est automatiquement propagée sur les X-1 jours suivants et les champs « Nombre Nuits » correspondants sont verrouillés (même couleur que le bloc).</li>
         <li><strong>Plafond</strong> — La somme des « Nombre Nuits » ne peut pas dépasser le total réel de nuits du voyage (Nuits = Jours − 1). Toute saisie au-delà est ramenée automatiquement au maximum disponible.</li>
         <li><strong>Couleurs par bloc</strong> — Chaque bloc consécutif de « Nuit à » reçoit une teinte différente, appliquée à « Ville visitée », « Nuit à » et « Nombre Nuits ».</li>
         <li><strong>Type d'hébergement</strong> — Ryokan, Hôtel, Auberge, Autre. Saisie libre autorisée.</li>
@@ -819,18 +873,21 @@ function renderItineraire() {
   el.querySelector('#date-arrivee').addEventListener('change', (e) => {
     state.itineraire.dateArrivee = e.target.value;
     plafonnerNuitsReparties();
+    propagerToutesLesVilles();
     sauvegarder();
     renderItineraire();
   });
   el.querySelector('#date-depart').addEventListener('change', (e) => {
     state.itineraire.dateDepart = e.target.value;
     plafonnerNuitsReparties();
+    propagerToutesLesVilles();
     sauvegarder();
     renderItineraire();
   });
   el.querySelector('#duree-manuelle').addEventListener('change', (e) => {
     state.itineraire.dureeManuelle = e.target.value;
     plafonnerNuitsReparties();
+    propagerToutesLesVilles();
     sauvegarder();
     renderItineraire();
   });
@@ -857,6 +914,14 @@ function renderItineraire() {
           state.itineraire.lignes[i].nbNuits = '';
         }
         plafonnerNuitsReparties();
+        propagerVilleSurNuits(i);
+      } else if (champ === 'nuitA') {
+        state.itineraire.lignes[i].nuitA = val;
+        // Propagation si la ligne porte déjà un X > 0
+        const x = parseInt(state.itineraire.lignes[i].nbNuits, 10);
+        if (!isNaN(x) && x > 0) {
+          propagerVilleSurNuits(i);
+        }
       } else {
         state.itineraire.lignes[i][champ] = val;
       }
@@ -1374,6 +1439,7 @@ function importerJSON(file) {
       state.budget = b;
 
       plafonnerNuitsReparties();
+      propagerToutesLesVilles();
       sauvegarder();
       renderAll();
       alert('Import réussi.');
@@ -1530,6 +1596,7 @@ function effacerTout() {
 document.addEventListener('DOMContentLoaded', () => {
   chargerEtat();
   plafonnerNuitsReparties();
+  propagerToutesLesVilles();
   renderAll();
 
   $$('.tab').forEach(t => {

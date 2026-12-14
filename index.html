@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Construire son itinéraire</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>Construire son itinéraire</h1>
+    <p class="subtitle">Outil de lucidité : jours, nuits, euros. Pas de planification automatique.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Navigation principale">
+    <button class="tab active" role="tab" data-tab="aide" aria-selected="true">Mode d'emploi</button>
+    <button class="tab" role="tab" data-tab="destinations" aria-selected="false">Mes destinations</button>
+    <button class="tab" role="tab" data-tab="itineraire" aria-selected="false">Mon itinéraire</button>
+    <button class="tab" role="tab" data-tab="budget" aria-selected="false">Budget &amp; JR Pass</button>
+    <button class="tab" role="tab" data-tab="exemple" aria-selected="false">Exemple</button>
+  </nav>
+
+  <main>
+    <section id="tab-aide" class="tab-panel active" role="tabpanel"></section>
+    <section id="tab-destinations" class="tab-panel" role="tabpanel"></section>
+    <section id="tab-itineraire" class="tab-panel" role="tabpanel"></section>
+    <section id="tab-budget" class="tab-panel" role="tabpanel"></section>
+    <section id="tab-exemple" class="tab-panel" role="tabpanel"></section>
+  </main>
+
+  <footer class="app-footer">
+    <button id="btn-export-json" class="btn">Exporter JSON</button>
+    <button id="btn-import-json" class="btn">Importer JSON</button>
+    <input type="file" id="file-import" accept="application/json" hidden>
+    <button id="btn-export-csv-dest" class="btn">CSV destinations</button>
+    <button id="btn-export-csv-itin" class="btn">CSV itinéraire</button>
+    <button id="btn-export-csv-budget" class="btn">CSV budget</button>
+    <button id="btn-reset" class="btn btn-danger">Effacer</button>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

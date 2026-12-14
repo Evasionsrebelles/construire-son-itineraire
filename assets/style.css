@@ -136,7 +136,6 @@ td.wide input[type="text"] {
   text-overflow: ellipsis;
 }
 
-/* Contrôle numérique avec boutons - / + */
 .nb-stepper {
   display: inline-flex;
   align-items: center;

@@ -53,7 +53,7 @@ body {
 .tab:hover { background: var(--blue-bg); }
 .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-main { max-width: 1200px; margin: 0 auto; padding: 1rem; }
+main { max-width: 1400px; margin: 0 auto; padding: 1rem; }
 
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
@@ -80,7 +80,6 @@ table {
   border-collapse: collapse;
   background: #fff;
   font-size: .85rem;
-  min-width: 700px;
 }
 th, td {
   border: 1px solid var(--border);
@@ -94,6 +93,7 @@ th {
   text-align: center;
   position: sticky;
   top: 0;
+  white-space: normal;
 }
 td { text-align: center; }
 td.left { text-align: left; }
@@ -106,7 +106,7 @@ td.left { text-align: left; }
 .c-grey   { color: #9AA0A6; }
 .c-bold   { font-weight: 700; }
 
-/* Champs */
+/* Champs : largeur automatique selon le contenu */
 input, select, textarea {
   font: inherit;
   padding: .25rem .35rem;
@@ -125,6 +125,22 @@ td input, td select { border: none; background: transparent; }
 td input:focus, td select:focus { background: #fff; }
 
 .num { text-align: center; }
+
+/* Largeur dynamique : les champs dans les cellules prennent la largeur
+   calculée par JS (variable --w sur l'élément parent td). */
+td.auto-w input[type="text"],
+td.auto-w select {
+  width: var(--w, 100%);
+  min-width: 60px;
+  text-overflow: ellipsis;
+}
+
+/* Colonnes à texte long : largeur raisonnable, texte tronqué proprement */
+td.wide input[type="text"] {
+  width: 100%;
+  min-width: 180px;
+  text-overflow: ellipsis;
+}
 
 /* Barre de suivi */
 .track-bar {
@@ -184,6 +200,23 @@ td input:focus, td select:focus { background: #fff; }
   margin: .3rem 0;
 }
 
+/* Lien Navitime */
+.navitime-link {
+  text-align: center;
+  margin: .2rem 0 .8rem;
+  font-size: .9rem;
+}
+.navitime-link a {
+  color: var(--blue-fg);
+  background: var(--blue-bg);
+  padding: .35rem .7rem;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 700;
+  display: inline-block;
+}
+.navitime-link a:hover { text-decoration: underline; }
+
 /* Boutons */
 .btn {
   border: 1px solid var(--border);
@@ -227,7 +260,7 @@ td input:focus, td select:focus { background: #fff; }
   border-radius: 8px;
   padding: .8rem;
   margin: .5rem auto;
-  max-width: 640px;
+  max-width: 760px;
   display: flex;
   flex-wrap: wrap;
   gap: .5rem;

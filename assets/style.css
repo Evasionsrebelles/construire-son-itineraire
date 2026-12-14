@@ -136,17 +136,48 @@ td.wide input[type="text"] {
   text-overflow: ellipsis;
 }
 
-/* Cellules "Nombre Nuits" verrouillées par un bloc de nuits */
+/* Bloc de nuits verrouillé */
 td.nuits-locked {
-  background: var(--blue-bg) !important;
-  color: var(--blue-fg);
+  background: var(--bloc-bg, var(--blue-bg)) !important;
+  color: var(--bloc-fg, var(--blue-fg));
   font-weight: 700;
   cursor: not-allowed;
 }
 td.nuits-locked input {
   pointer-events: none;
   background: transparent;
+  color: var(--bloc-fg, var(--blue-fg));
+  font-weight: 700;
 }
+
+/* Couleurs de bloc (Nuit à / Ville visitée) */
+td.bloc-0 { background: #E8F0FE; } /* bleu */
+td.bloc-1 { background: #E6F4EA; } /* vert */
+td.bloc-2 { background: #FEF7E0; } /* jaune */
+td.bloc-3 { background: #FCE8E6; } /* rouge doux */
+td.bloc-4 { background: #F3E8FD; } /* violet doux */
+td.bloc-5 { background: #E0F7FA; } /* cyan doux */
+
+.nuits-lock-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  width: 100%;
+}
+.nuits-unlock-btn {
+  border: 1px solid var(--blue-fg);
+  background: #fff;
+  color: var(--blue-fg);
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  font-size: .9rem;
+}
+.nuits-unlock-btn:hover { background: var(--blue-bg); }
 
 .nb-stepper {
   display: inline-flex;

@@ -21,6 +21,13 @@ const LISTES = {
   postesBudget: ['Hébergement', 'Nourriture', 'Transports locaux', 'Activités / visites', 'Shopping / divers', 'Autre']
 };
 
+/* Tarifs JR Pass 2026 (classe ordinaire, adulte) en YENS */
+const TARIFS_PASS_YEN = {
+  '7 jours': 53000,
+  '14 jours': 84000,
+  '21 jours': 105000
+};
+
 /* ----------------------------- ÉTAT GLOBAL ------------------------------- */
 
 function etatInitial() {
@@ -41,9 +48,14 @@ function etatInitial() {
     },
     budget: {
       taux: TAUX_YEN_DEFAUT,
-      postes: [],
+      postes: [],           // VIDE par défaut : l'utilisateur ajoute via le panneau
       trajets: [],
-      tarifsPass: { '7 jours': 53000, '14 jours': '', '21 jours': '' },
+      // Tarifs 2026 en YENS ; convertis en € à l'affichage via le taux.
+      tarifsPass: {
+        '7 jours': TARIFS_PASS_YEN['7 jours'],
+        '14 jours': TARIFS_PASS_YEN['14 jours'],
+        '21 jours': TARIFS_PASS_YEN['21 jours']
+      },
       dureePassChoisie: '7 jours'
     }
   };
@@ -82,9 +94,13 @@ function chargerEtat() {
       if (!state.budget.trajets || state.budget.trajets.length !== MAX_TRAJETS) {
         state.budget.trajets = creerTrajetsVides();
       }
-      if (!state.budget.tarifsPass) {
-        state.budget.tarifsPass = { '7 jours': 53000, '14 jours': '', '21 jours': '' };
-      }
+      // Fusion des tarifs pass pour garantir les tarifs 2026 par défaut
+      const tp = state.budget.tarifsPass || {};
+      state.budget.tarifsPass = {
+        '7 jours': tp['7 jours'] === '' || tp['7 jours'] === undefined ? TARIFS_PASS_YEN['7 jours'] : tp['7 jours'],
+        '14 jours': tp['14 jours'] === '' || tp['14 jours'] === undefined ? TARIFS_PASS_YEN['14 jours'] : tp['14 jours'],
+        '21 jours': tp['21 jours'] === '' || tp['21 jours'] === undefined ? TARIFS_PASS_YEN['21 jours'] : tp['21 jours']
+      };
       if (!state.budget.dureePassChoisie) state.budget.dureePassChoisie = '7 jours';
     } else {
       state = etatInitial();
@@ -212,11 +228,42 @@ function prixPassChoisi() {
   if (brut === '' || brut === null || brut === undefined) return null;
   const n = parseFloat(brut);
   if (isNaN(n)) return null;
-  if (duree === '7 jours') {
-    const taux = parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT;
-    return n / taux;
+  const taux = parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT;
+  return n / taux; // tarifs stockés en YENS
+}
+
+/* ----------------------------- LARGEUR AUTO ------------------------------ */
+
+let _mirror = null;
+function largeurTexau(texte, gras) {
+  if (!_mirror) {
+    _mirror = document.createElement('span');
+    _mirror.style.position = 'absolute';
+    _mirror.style.visibility = 'hidden';
+    _mirror.style.whiteSpace = 'pre';
+    _mirror.style.pointerEvents = 'none';
+    _mirror.style.top = '-9999px';
+    _mirror.style.left = '-9999px';
+    document.body.appendChild(_mirror);
   }
-  return n;
+  _mirror.style.font = (gras ? '700 ' : '') + '13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+  _mirror.textContent = texte || '';
+  return Math.ceil(_mirror.getBoundingClientRect().width) + 28; // padding + flèche select
+}
+
+function appliquerLargeursAuto(container) {
+  if (!container) return;
+  container.querySelectorAll('td.auto-w').forEach(td => {
+    const el = td.querySelector('input[type="text"], select');
+    if (!el) return;
+    let texte = el.value || '';
+    if (el.tagName === 'SELECT') {
+      const opt = el.options[el.selectedIndex];
+      texte = opt ? opt.textContent : '';
+    }
+    const w = Math.max(60, largeurTexau(texte, false));
+    td.style.setProperty('--w', w + 'px');
+  });
 }
 
 /* ----------------------------- RENDU ------------------------------------- */
@@ -231,6 +278,7 @@ function renderAll() {
   renderBudget();
   renderExemple();
   activerOnglet(state.ongletActif);
+  appliquerLargeursAuto(document);
 }
 
 function activerOnglet(id) {
@@ -241,9 +289,8 @@ function activerOnglet(id) {
     t.setAttribute('aria-selected', actif ? 'true' : 'false');
   });
   $$('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + id));
-  // Rafraîchit l'itinéraire à chaque ouverture de l'onglet pour refléter
-  // les dernières destinations saisies.
   if (id === 'itineraire') renderItineraire();
+  appliquerLargeursAuto(document);
   sauvegarder();
 }
 
@@ -310,7 +357,7 @@ function renderDestinations() {
       : d.decision === 'Réduire' ? 'c-yellow' : '';
     rows += `
       <tr>
-        <td class="left"><input type="text" data-dest="${i}" data-champ="nom" value="${escapeAttr(d.nom)}" aria-label="Destination ${i + 1}"></td>
+        <td class="left auto-w"><input type="text" data-dest="${i}" data-champ="nom" value="${escapeAttr(d.nom)}" aria-label="Destination ${i + 1}"></td>
         <td>
           <select data-dest="${i}" data-champ="priorite" aria-label="Priorité ${i + 1}">
             ${LISTES.priorite.map(p => `<option ${p === d.priorite ? 'selected' : ''}>${p}</option>`).join('')}
@@ -352,8 +399,6 @@ function renderDestinations() {
     </p>
   `;
 
-  // Saisie du nom : mise à jour IMMÉDIATE (input) + ne re-rend que l'itinéraire
-  // (pas la table des destinations, pour ne pas perdre le focus).
   el.querySelectorAll('[data-dest]').forEach(input => {
     const handler = (e) => {
       const i = parseInt(e.target.dataset.dest, 10);
@@ -364,12 +409,12 @@ function renderDestinations() {
       sauvegarder();
 
       if (champ === 'nom') {
-        // mise à jour en direct des menus de l'itinéraire
         majMenusItineraire();
+        appliquerLargeursAuto(el);
       } else {
-        // pour décision/priorité/durée : on garde le re-rendu complet de la ligne
         renderDestinations();
         renderItineraire();
+        appliquerLargeursAuto(document);
       }
     };
     input.addEventListener('input', handler);
@@ -383,6 +428,7 @@ function renderDestinations() {
       sauvegarder();
       renderDestinations();
       renderItineraire();
+      appliquerLargeursAuto(document);
     });
   });
 
@@ -392,21 +438,21 @@ function renderDestinations() {
       state.destinations.push({ nom: '', priorite: 'Souhaitée', duree: '', decision: 'À décider' });
       sauvegarder();
       renderDestinations();
+      appliquerLargeursAuto(el);
     });
   }
+  appliquerLargeursAuto(el);
 }
 
-/* Met à jour uniquement les <select> Ville visitée / Nuit à sans re-rendre
-   toute la table de l'itinéraire (préserve le focus et l'état). */
+/* Met à jour uniquement les <select> Ville visitée / Nuit à. */
 function majMenusItineraire() {
   const panel = document.getElementById('tab-itineraire');
-  if (!panel || !panel.classList.contains('active')) return; // pas affiché
+  if (!panel || !panel.classList.contains('active')) return;
   const villes = destinationsSaisies();
   panel.querySelectorAll('select[data-itin][data-champ="ville"], select[data-itin][data-champ="nuitA"]').forEach(sel => {
     const val = sel.value;
     const idx = parseInt(sel.dataset.itin, 10);
     const champ = sel.dataset.champ;
-    // On reconstruit les options en conservant la valeur courante
     const courant = state.itineraire.lignes[idx][champ] || val || '';
     let opts = `<option value=""></option>`;
     villes.forEach(c => {
@@ -417,6 +463,7 @@ function majMenusItineraire() {
     }
     sel.innerHTML = opts;
   });
+  appliquerLargeursAuto(panel);
 }
 
 /* ---------- MON ITINÉRAIRE ---------- */
@@ -485,24 +532,24 @@ function renderItineraire() {
       <tr>
         <td>${numJour}</td>
         <td>${dateJour ? formatDateFr(dateJour, true) : ''}</td>
-        <td class="left">
+        <td class="left auto-w">
           <select data-itin="${i}" data-champ="ville" aria-label="Ville visitée jour ${numJour}">${optionsVille(l.ville)}</select>
         </td>
-        <td class="${clsNuit}">
+        <td class="${clsNuit} auto-w">
           <select data-itin="${i}" data-champ="nuitA" aria-label="Nuit à jour ${numJour}">${optionsVille(l.nuitA)}</select>
         </td>
         <td class="${clsNuits}"><input type="number" class="num" min="0" step="1" data-itin="${i}" data-champ="nbNuits" value="${escapeAttr(l.nbNuits)}" aria-label="Nombre de nuits jour ${numJour}"></td>
-        <td class="left"><input type="text" data-itin="${i}" data-champ="programme" value="${escapeAttr(l.programme)}" aria-label="Programme jour ${numJour}"></td>
-        <td class="left">
+        <td class="left wide"><input type="text" data-itin="${i}" data-champ="programme" value="${escapeAttr(l.programme)}" aria-label="Programme jour ${numJour}"></td>
+        <td class="left auto-w">
           <select data-itin="${i}" data-champ="transport" aria-label="Transport jour ${numJour}">${optionsListe(LISTES.transport, l.transport)}</select>
         </td>
         <td><input type="text" data-itin="${i}" data-champ="dureeTransport" placeholder="HH:MM" value="${escapeAttr(l.dureeTransport)}" aria-label="Durée transport jour ${numJour}"></td>
-        <td class="left"><input type="text" data-itin="${i}" data-champ="remarques" value="${escapeAttr(l.remarques)}" aria-label="Remarques jour ${numJour}"></td>
-        <td class="${clsRole}">
+        <td class="left wide"><input type="text" data-itin="${i}" data-champ="remarques" value="${escapeAttr(l.remarques)}" aria-label="Remarques jour ${numJour}"></td>
+        <td class="${clsRole} auto-w">
           <select data-itin="${i}" data-champ="role" aria-label="Rôle jour ${numJour}">${optionsListe(LISTES.role, l.role)}</select>
         </td>
         <td class="${clsDisp}">${disp === '' ? '' : disp.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}</td>
-        <td>
+        <td class="auto-w">
           <select data-itin="${i}" data-champ="bagages" aria-label="Bagages jour ${numJour}">${optionsListe(LISTES.bagages, l.bagages)}</select>
         </td>
         <td class="${clsReserver}"><input type="date" data-itin="${i}" data-champ="aReserver" value="${escapeAttr(l.aReserver)}" aria-label="À réserver avant le jour ${numJour}"></td>
@@ -602,6 +649,7 @@ function renderItineraire() {
       renderItineraire();
     });
   });
+  appliquerLargeursAuto(el);
 }
 
 function addDays(iso, n) {
@@ -624,6 +672,7 @@ function renderBudget() {
   const totalT = totalTrajets();
   const passPrix = prixPassChoisi();
   const dureePass = state.budget.dureePassChoisie;
+  const taux = parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT;
 
   let rowsA = '';
   state.budget.postes.forEach((p, i) => {
@@ -632,8 +681,8 @@ function renderBudget() {
     const sousTotal = isNaN(m) ? 0 : m * jours;
     rowsA += `
       <tr>
-        <td class="left"><input type="text" data-post="${i}" data-champ="region" value="${escapeAttr(p.region)}" aria-label="Région ${i + 1}"></td>
-        <td class="left"><input type="text" data-post="${i}" data-champ="poste" value="${escapeAttr(p.poste)}" aria-label="Poste ${i + 1}"></td>
+        <td class="left auto-w"><input type="text" data-post="${i}" data-champ="region" value="${escapeAttr(p.region)}" aria-label="Région ${i + 1}"></td>
+        <td class="left auto-w"><input type="text" data-post="${i}" data-champ="poste" value="${escapeAttr(p.poste)}" aria-label="Poste ${i + 1}"></td>
         <td><input type="number" class="num" min="0" step="1" data-post="${i}" data-champ="montant" value="${escapeAttr(p.montant)}" aria-label="Montant ${i + 1}"></td>
         <td>${jours}</td>
         <td>${sousTotal.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}</td>
@@ -649,8 +698,8 @@ function renderBudget() {
   state.budget.trajets.forEach((t, i) => {
     rowsB += `
       <tr>
-        <td class="left"><input type="text" data-traj="${i}" data-champ="trajet" value="${escapeAttr(t.trajet)}" aria-label="Trajet ${i + 1}"></td>
-        <td class="left"><input type="text" data-traj="${i}" data-champ="type" value="${escapeAttr(t.type)}" aria-label="Type de train ${i + 1}"></td>
+        <td class="left auto-w"><input type="text" data-traj="${i}" data-champ="trajet" value="${escapeAttr(t.trajet)}" aria-label="Trajet ${i + 1}"></td>
+        <td class="left auto-w"><input type="text" data-traj="${i}" data-champ="type" value="${escapeAttr(t.type)}" aria-label="Type de train ${i + 1}"></td>
         <td><input type="number" class="num" min="0" step="1" data-traj="${i}" data-champ="prix" value="${escapeAttr(t.prix)}" aria-label="Prix ${i + 1}"></td>
       </tr>
     `;
@@ -660,7 +709,7 @@ function renderBudget() {
   if (passPrix === null) {
     comparatifHtml = `
       <div class="comparatif neutral">
-        COMPARATIF : billets à l'unité = ${formatEuros(totalT)} • Prix du JR Pass non renseigné pour cette durée (à vérifier sur japanrailpass.net)
+        COMPARATIF : billets à l'unité = ${formatEuros(totalT)} • Prix du JR Pass non renseigné pour cette durée
       </div>
     `;
   } else {
@@ -673,7 +722,9 @@ function renderBudget() {
   }
 
   const tarifs = state.budget.tarifsPass;
-  const prix7 = (parseFloat(tarifs['7 jours']) || 0) / (parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT);
+  const prix7 = (parseFloat(tarifs['7 jours']) || 0) / taux;
+  const prix14 = (parseFloat(tarifs['14 jours']) || 0) / taux;
+  const prix21 = (parseFloat(tarifs['21 jours']) || 0) / taux;
 
   el.innerHTML = `
     <h2>Budget &amp; JR Pass</h2>
@@ -684,7 +735,7 @@ function renderBudget() {
         <input type="number" id="taux-yen" min="1" step="1" value="${escapeAttr(state.budget.taux)}">
       </label>
     </div>
-    <p class="note">Les tarifs du guide donnés en ¥ (JR Pass 7 jours = 53 000 ¥) sont convertis en € à partir de ce taux. Modifiez-le si besoin.</p>
+    <p class="note">Les tarifs du guide donnés en ¥ (JR Pass 7 jours = 53 000 ¥, 14 jours = 84 000 ¥, 21 jours = 105 000 ¥) sont convertis en € à partir de ce taux. Modifiez-le si besoin.</p>
 
     <h3>A. Budget quotidien estimé — en euros, par région</h3>
     <p class="note">Repères du guide : 120 à 180 € / jour / personne pour un voyage confortable en autonomie (base chambre double).
@@ -742,6 +793,11 @@ function renderBudget() {
     </div>
 
     <h3>B. JR Pass vs billets à l'unité — montants en €</h3>
+    <div class="navitime-link">
+      <a href="https://japantravel.navitime.com/fr/area/jp/route/" target="_blank" rel="noopener">
+        Calculer vos déplacements avec Navitime
+      </a>
+    </div>
     <p class="note">Le JR Pass national ne permet pas de monter dans les Nozomi et Mizuho (les Shinkansen les plus rapides sur Tōkaidō/Sanyō).
     Il ne couvre pas non plus les métros urbains (Tokyo Metro, Osaka Metro) ni les lignes privées.
     Intégrez ces coûts à part dans votre calcul réel.</p>
@@ -765,35 +821,31 @@ function renderBudget() {
       </table>
     </div>
 
-    <h3>Tarifs JR Pass national (classe ordinaire, adulte) — en €</h3>
+    <h3>Tarifs JR Pass national 2026 (classe ordinaire, adulte) — en €</h3>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
             <th>Durée du pass</th>
+            <th>Tarif en ¥ (2026)</th>
             <th>Prix (€)</th>
-            <th>Source / note</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>7 jours</td>
+            <td>53 000 ¥</td>
             <td>${formatEuros(prix7)}</td>
-            <td class="left note">Guide : 53 000 ¥ (converti via le taux)</td>
           </tr>
           <tr>
             <td>14 jours</td>
-            <td>
-              <input type="number" class="num" min="0" step="1" data-pass="14 jours" value="${escapeAttr(tarifs['14 jours'])}" aria-label="Tarif 14 jours en euros" placeholder="À saisir">
-            </td>
-            <td class="left note">À vérifier sur japanrailpass.net</td>
+            <td>84 000 ¥</td>
+            <td>${formatEuros(prix14)}</td>
           </tr>
           <tr>
             <td>21 jours</td>
-            <td>
-              <input type="number" class="num" min="0" step="1" data-pass="21 jours" value="${escapeAttr(tarifs['21 jours'])}" aria-label="Tarif 21 jours en euros" placeholder="À saisir">
-            </td>
-            <td class="left note">À vérifier sur japanrailpass.net</td>
+            <td>105 000 ¥</td>
+            <td>${formatEuros(prix21)}</td>
           </tr>
         </tbody>
       </table>
@@ -813,7 +865,7 @@ function renderBudget() {
     ${comparatifHtml}
 
     <p class="note">Rappel du guide : un aller-retour Tokyo–Kyoto en Shinkansen, place réservée, coûte environ 28 000 ¥
-    (soit ≈ ${formatEuros(28000 / (parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT))}). Un pass 7 jours à 53 000 ¥ ne devient donc rentable
+    (soit ≈ ${formatEuros(28000 / taux)}). Un pass 7 jours à 53 000 ¥ ne devient donc rentable
     que si vous ajoutez, dans la même semaine, une extension significative. Pour un circuit concentré sur une seule région,
     les billets à l'unité sont souvent moins chers.</p>
   `;
@@ -825,7 +877,7 @@ function renderBudget() {
   });
 
   el.querySelectorAll('[data-post]').forEach(input => {
-    input.addEventListener('change', (e) => {
+    const handler = (e) => {
       const i = parseInt(e.target.dataset.post, 10);
       const champ = e.target.dataset.champ;
       let val = e.target.value;
@@ -833,7 +885,8 @@ function renderBudget() {
       state.budget.postes[i][champ] = val;
       sauvegarder();
       renderBudget();
-    });
+    };
+    input.addEventListener('change', handler);
   });
 
   el.querySelectorAll('[data-suppr-post]').forEach(btn => {
@@ -876,20 +929,13 @@ function renderBudget() {
     });
   });
 
-  el.querySelectorAll('[data-pass]').forEach(input => {
-    input.addEventListener('change', (e) => {
-      const duree = e.target.dataset.pass;
-      state.budget.tarifsPass[duree] = e.target.value === '' ? '' : parseFloat(e.target.value);
-      sauvegarder();
-      renderBudget();
-    });
-  });
-
   el.querySelector('#duree-pass').addEventListener('change', (e) => {
     state.budget.dureePassChoisie = e.target.value;
     sauvegarder();
     renderBudget();
   });
+
+  appliquerLargeursAuto(el);
 }
 
 /* ---------- EXEMPLE ---------- */
@@ -1120,6 +1166,7 @@ function exporterXLSX() {
   const wb = XLSX.utils.book_new();
   const J = joursCalendaires();
   const N = nuitsCalendaires();
+  const taux = parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT;
 
   // Feuille 1 : Destinations
   const destData = [['Destination envisagée', 'Priorité', 'Durée envisagée (jours)', 'Décision']];
@@ -1180,12 +1227,11 @@ function exporterXLSX() {
   });
   budgetData.push(['Total billets à l\'unité', '', totalTrajets()]);
   budgetData.push([]);
-  budgetData.push(['Tarifs JR Pass national (classe ordinaire, adulte) — en €']);
-  budgetData.push(['Durée du pass', 'Prix (€)', 'Source / note']);
-  const taux = parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT;
-  budgetData.push(['7 jours', 53000 / taux, 'Guide : 53 000 ¥ (converti via le taux)']);
-  budgetData.push(['14 jours', state.budget.tarifsPass['14 jours'] === '' ? '' : parseFloat(state.budget.tarifsPass['14 jours']), 'À vérifier sur japanrailpass.net']);
-  budgetData.push(['21 jours', state.budget.tarifsPass['21 jours'] === '' ? '' : parseFloat(state.budget.tarifsPass['21 jours']), 'À vérifier sur japanrailpass.net']);
+  budgetData.push(['Tarifs JR Pass national 2026 (classe ordinaire, adulte) — en €']);
+  budgetData.push(['Durée du pass', 'Tarif en ¥ (2026)', 'Prix (€)']);
+  budgetData.push(['7 jours', TARIFS_PASS_YEN['7 jours'], TARIFS_PASS_YEN['7 jours'] / taux]);
+  budgetData.push(['14 jours', TARIFS_PASS_YEN['14 jours'], TARIFS_PASS_YEN['14 jours'] / taux]);
+  budgetData.push(['21 jours', TARIFS_PASS_YEN['21 jours'], TARIFS_PASS_YEN['21 jours'] / taux]);
 
   const wsBudget = XLSX.utils.aoa_to_sheet(budgetData);
   wsBudget['!cols'] = [{ wch: 32 }, { wch: 24 }, { wch: 18 }, { wch: 16 }, { wch: 16 }];
@@ -1222,4 +1268,6 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#btn-export-csv-budget').addEventListener('click', exporterCSVBudget);
   $('#btn-export-xlsx').addEventListener('click', exporterXLSX);
   $('#btn-reset').addEventListener('click', effacerTout);
+
+  window.addEventListener('resize', () => appliquerLargeursAuto(document));
 });

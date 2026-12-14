@@ -289,6 +289,7 @@ function blocsNuits() {
   return { locked, head, headX, blocIndex };
 }
 
+/* Somme brute (avant plafonnement) : têtes X + lignes non verrouillées. */
 function sommeNuitsReparties() {
   const J = joursCalendaires();
   const { locked, head } = blocsNuits();
@@ -304,6 +305,50 @@ function sommeNuitsReparties() {
     }
   }
   return total;
+}
+
+/* Plafonne l'ensemble des nbNuits pour que la somme ne dépasse jamais
+   le nombre total de nuits réelles (J - 1). Parcourt dans l'ordre des
+   lignes, accorde les nuits disponibles aux têtes (et lignes hors bloc)
+   et met à 0 les lignes qui dépasseraient. */
+function plafonnerNuitsReparties() {
+  const J = joursCalendaires();
+  const max = nuitsCalendaires();
+  const { locked, head } = blocsNuits();
+  let restant = max;
+
+  for (let i = 0; i < J; i++) {
+    const l = state.itineraire.lignes[i];
+    if (locked.has(i)) continue; // déjà couvert par la tête du bloc
+
+    if (head.has(i)) {
+      const x = parseInt(l.nbNuits, 10);
+      if (isNaN(x) || x <= 0) continue;
+      const accorde = Math.min(x, restant);
+      if (accorde !== x) {
+        l.nbNuits = accorde > 0 ? accorde : '';
+      }
+      restant -= accorde;
+    } else {
+      const n = parseFloat(l.nbNuits);
+      if (isNaN(n) || n <= 0) continue;
+      const accorde = Math.min(n, restant);
+      if (accorde !== n) {
+        l.nbNuits = accorde > 0 ? accorde : '';
+      }
+      restant -= accorde;
+    }
+    if (restant <= 0) {
+      // On nettoie les têtes restantes qui dépasseraient
+      for (let k = i + 1; k < J; k++) {
+        if (locked.has(k)) continue;
+        const lk = state.itineraire.lignes[k];
+        const v = parseFloat(lk.nbNuits);
+        if (!isNaN(v) && v > 0) lk.nbNuits = '';
+      }
+      break;
+    }
+  }
 }
 
 function destinationsSaisies() {
@@ -402,6 +447,7 @@ const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
 
 function renderAll() {
+  plafonnerNuitsReparties();
   renderAide();
   renderDestinations();
   renderItineraire();
@@ -640,10 +686,13 @@ function renderItineraire() {
       : l.role === 'Excursion' ? 'c-green' : '';
 
     const estVerrouille = locked.has(i);
-    const clsNuits = estVerrouille ? 'nuits-locked' : (l.nbNuits !== '' ? 'c-blue c-bold' : '');
 
     const idxBloc = blocIndex.has(i) ? (blocIndex.get(i) % PALETTE) : null;
     const clsBloc = idxBloc !== null ? ('bloc-' + idxBloc) : '';
+
+    // Nombre Nuits : partage la couleur du bloc (cohérence visuelle).
+    // Les lignes verrouillées ajoutent la classe nuits-locked.
+    const clsNuits = clsBloc + (estVerrouille ? ' nuits-locked' : '');
 
     let clsReserver = '';
     if (l.aReserver) {
@@ -658,11 +707,11 @@ function renderItineraire() {
 
     let cellNuitsHtml;
     if (estVerrouille) {
-      // Ligne verrouillée (dans un bloc, hors tête) : affiche la valeur figée
       const valeur = l.nbNuits !== '' ? l.nbNuits : '';
       cellNuitsHtml = `<span>${escapeAttr(valeur)}</span>`;
     } else {
-      cellNuitsHtml = `<input type="number" class="num" min="0" step="1" data-itin="${i}" data-champ="nbNuits" value="${escapeAttr(l.nbNuits)}" aria-label="Nombre de nuits jour ${numJour}">`;
+      const max = Math.max(0, N - (nuitsReparties - (parseInt(l.nbNuits, 10) || 0)));
+      cellNuitsHtml = `<input type="number" class="num" min="0" max="${max}" step="1" data-itin="${i}" data-champ="nbNuits" value="${escapeAttr(l.nbNuits)}" aria-label="Nombre de nuits jour ${numJour}">`;
     }
 
     rows += `
@@ -731,8 +780,9 @@ function renderItineraire() {
     <details class="card" style="margin:.4rem 0;">
       <summary style="cursor:pointer;font-weight:700;">Aide sur les colonnes</summary>
       <ul>
-        <li><strong>Nombre Nuits</strong> — Saisissez un nombre X sur la première ligne d'un bloc de même « Nuit à » : les X-1 lignes suivantes sont verrouillées (fond bleu, champ figé). La ligne de tête reste modifiable : changez X ou videz le champ pour ajuster/déverrouiller.</li>
-        <li><strong>Couleurs par bloc</strong> — Chaque bloc consécutif de « Nuit à » reçoit une teinte différente pour distinguer les étapes.</li>
+        <li><strong>Nombre Nuits</strong> — Saisissez un nombre X sur la première ligne d'un bloc de même « Nuit à » : les X-1 lignes suivantes sont verrouillées (même couleur que le bloc, champ figé). La ligne de tête reste modifiable : changez X ou videz le champ pour ajuster/déverrouiller.</li>
+        <li><strong>Plafond</strong> — La somme des « Nombre Nuits » ne peut pas dépasser le total réel de nuits du voyage (Nuits = Jours − 1). Toute saisie au-delà est ramenée automatiquement au maximum disponible.</li>
+        <li><strong>Couleurs par bloc</strong> — Chaque bloc consécutif de « Nuit à » reçoit une teinte différente, appliquée à « Ville visitée », « Nuit à » et « Nombre Nuits ».</li>
         <li><strong>Type d'hébergement</strong> — Ryokan, Hôtel, Auberge, Autre. Saisie libre autorisée.</li>
         <li><strong>Rôle</strong> — Base : plusieurs nuits, on rayonne autour sans défaire ses valises. Étape : 1 à 2 nuits pour une expérience précise. Excursion : aller-retour dans la journée, sans changer d'hébergement.</li>
         <li><strong>Disponibilité</strong> — Calculée automatiquement : 0,5 pour le jour d'arrivée, le jour de départ, ou un jour de transfert avec changement d'hébergement (sauf excursion). 1 sinon. Une excursion reste un jour plein.</li>
@@ -768,16 +818,19 @@ function renderItineraire() {
 
   el.querySelector('#date-arrivee').addEventListener('change', (e) => {
     state.itineraire.dateArrivee = e.target.value;
+    plafonnerNuitsReparties();
     sauvegarder();
     renderItineraire();
   });
   el.querySelector('#date-depart').addEventListener('change', (e) => {
     state.itineraire.dateDepart = e.target.value;
+    plafonnerNuitsReparties();
     sauvegarder();
     renderItineraire();
   });
   el.querySelector('#duree-manuelle').addEventListener('change', (e) => {
     state.itineraire.dureeManuelle = e.target.value;
+    plafonnerNuitsReparties();
     sauvegarder();
     renderItineraire();
   });
@@ -787,8 +840,26 @@ function renderItineraire() {
       const i = parseInt(e.target.dataset.itin, 10);
       const champ = e.target.dataset.champ;
       let val = e.target.value;
-      if (champ === 'nbNuits') val = val === '' ? '' : parseInt(val, 10);
-      state.itineraire.lignes[i][champ] = val;
+
+      if (champ === 'nbNuits') {
+        const N = nuitsCalendaires();
+        const x = val === '' ? '' : parseInt(val, 10);
+        if (x !== '' && x > 0) {
+          const totalAvant = sommeNuitsReparties() - (parseInt(state.itineraire.lignes[i].nbNuits, 10) || 0);
+          const reste = Math.max(0, N - totalAvant);
+          if (x > reste) {
+            state.itineraire.lignes[i].nbNuits = reste > 0 ? reste : '';
+            alert(`Plafond atteint : il ne reste que ${reste} nuit(s) disponibles sur un total de ${N}.`);
+          } else {
+            state.itineraire.lignes[i].nbNuits = x;
+          }
+        } else {
+          state.itineraire.lignes[i].nbNuits = '';
+        }
+        plafonnerNuitsReparties();
+      } else {
+        state.itineraire.lignes[i][champ] = val;
+      }
       sauvegarder();
       renderItineraire();
     });
@@ -1302,6 +1373,7 @@ function importerJSON(file) {
       if (!b.trajets || b.trajets.length !== MAX_TRAJETS) b.trajets = creerTrajetsVides();
       state.budget = b;
 
+      plafonnerNuitsReparties();
       sauvegarder();
       renderAll();
       alert('Import réussi.');
@@ -1457,6 +1529,7 @@ function effacerTout() {
 
 document.addEventListener('DOMContentLoaded', () => {
   chargerEtat();
+  plafonnerNuitsReparties();
   renderAll();
 
   $$('.tab').forEach(t => {

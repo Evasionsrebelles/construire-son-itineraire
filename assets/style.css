@@ -123,9 +123,11 @@ td input:focus, td select:focus { background: #fff; }
 
 td.auto-w input[type="text"],
 td.auto-w select {
-  width: var(--w, 100%);
-  min-width: 60px;
+  width: auto;
+  min-width: 7ch;
+  max-width: 40ch;
   text-overflow: ellipsis;
+  field-sizing: content;
 }
 
 td.wide input[type="text"] {
@@ -133,6 +135,36 @@ td.wide input[type="text"] {
   min-width: 180px;
   text-overflow: ellipsis;
 }
+
+/* Contrôle numérique avec boutons - / + */
+.nb-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  justify-content: center;
+  width: 100%;
+}
+.nb-stepper button {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  width: 26px;
+  height: 26px;
+  line-height: 1;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0;
+}
+.nb-stepper button:hover { background: var(--blue-bg); }
+.nb-stepper input[type="number"] {
+  width: 56px;
+  text-align: center;
+  border: 1px solid var(--border);
+  background: #fff;
+  padding: .2rem .25rem;
+}
+.nb-stepper input[type="number"]:focus { outline: 2px solid var(--blue-fg); outline-offset: 1px; }
 
 .track-bar {
   text-align: center;

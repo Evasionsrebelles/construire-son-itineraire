@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Une journée type à Kyoto — Évasions Rebelles Japon</title>
+<meta name="description" content="Exemple choisi : Higashiyama. Le schéma du guide s’applique aussi à Arashiyama, à condition de ne pas chercher à relier les deux dans la même journée ">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <div id="brand"><b>Évasions Rebelles</b><span>Guide GCI</span></div>
+    <div id="head"><h1>Une journée type à Kyoto</h1><p>Exemple choisi : Higashiyama. Le schéma du guide s’applique aussi à Arashiyama, à condition de ne pas chercher à relier les deux dans la même journée : chaque secteur de Kyoto mérite son propre temps. Deux ou trois édifices dans un même périmètre, à pied, du temple du matin à la soirée à Gion.</p><div class="meta"><span class="chip">Chapitre 4</span><span class="chip">Exemple : Higashiyama</span></div></div>
+    <div id="legend"><h2>Légende</h2><span class="leg"><span class="dot" style="background:#b03a2e"></span>Étape de la journée</span><span class="leg"><span class="line" style="border-top-style:solid;border-color:#b03a2e"></span>Progression à pied</span></div>
+    <div id="layers"><h2>Calques et étapes</h2><div id="layers-list"></div></div>
+    <div id="foot">Carte du guide <i>Construire son itinéraire de voyage pour le Japon</i>. Cliquez sur une étape du panneau ou sur un marqueur pour le détail. Fond de carte © OpenStreetMap. Outil compagnon : <a href="https://evasionsrebelles.github.io/construire-son-itineraire/">Construire son itinéraire</a>.</div>
+  </aside>
+  <div id="map"></div>
+</div>
+<script src="vendor/leaflet.js"></script>
+<script>const DATA={"layers": [{"name": "La journée, étape par étape", "points": [{"name": "Temple Kiyomizu-dera", "coords": [34.9949, 135.785], "desc": "Le départ tôt dans un secteur de temples, avant l’arrivée des groupes : silence des allées, lumière rasante sur les jardins. Deux ou trois édifices dans un même secteur valent mieux que cinq dispersés.", "role": "journee", "when": "Tôt le matin"}, {"name": "Ruelle Sannenzaka", "coords": [34.9975, 135.7808], "desc": "On rejoint ensuite le quartier historique voisin à pied, sans reprendre les transports, en prolongeant la promenade par les ruelles.", "role": "journee", "when": "Matin"}, {"name": "Temple Kōdai-ji et ses ruelles", "coords": [35.0006, 135.7807], "desc": "Le périmètre reste le même que celui du matin : la journée gagne en profondeur ce qu’elle perd en kilomètres.", "role": "journee", "when": "Fin de matinée"}, {"name": "Sanctuaire Yasaka-jinja", "coords": [35.0037, 135.7785], "desc": "L’après-midi adopte un rythme plus lent, entre ruelles anciennes et boutiques d’artisanat.", "role": "journee", "when": "Après-midi"}, {"name": "Pause en salon de thé, quartier de Gion", "coords": [35.0037, 135.7749], "desc": "Une pause dans le même secteur, sans rupture géographique avec ce qui précède.", "role": "journee", "when": "Après-midi"}, {"name": "Soirée à Gion ou Ponto-chō", "coords": [35.0048, 135.7708], "desc": "Un dernier quartier pour clore le parcours, choisi pour son ambiance nocturne ou pour une réservation prévue à l’avance. Le déplacement reste court.", "role": "journee", "when": "Soirée"}], "routes": [{"coords": [[34.9949, 135.785], [34.9975, 135.7808], [35.0006, 135.7807], [35.0037, 135.7785], [35.0037, 135.7749], [35.0048, 135.7708]], "kind": "journee", "label": "", "desc": ""}]}]};</script>
+<script src="app.js"></script>
+</body>
+</html>

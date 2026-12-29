@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Une journée type à Osaka — Évasions Rebelles Japon</title>
+<meta name="description" content="Exemple choisi : le château le matin, puis le secteur nord, Tenjinbashisuji et Nakanoshima, en gardant la même direction. Osaka se construit autour d’">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <div id="brand"><b>Évasions Rebelles</b><span>Guide GCI</span></div>
+    <div id="head"><h1>Une journée type à Osaka</h1><p>Exemple choisi : le château le matin, puis le secteur nord, Tenjinbashisuji et Nakanoshima, en gardant la même direction. Osaka se construit autour d’un ou deux quartiers forts, pas d’une traversée de la ville : mieux vaut connaître un secteur en profondeur.</p><div class="meta"><span class="chip">Chapitre 4</span><span class="chip">Un secteur en profondeur</span></div></div>
+    <div id="legend"><h2>Légende</h2><span class="leg"><span class="dot" style="background:#b03a2e"></span>Étape de la journée</span><span class="leg"><span class="line" style="border-top-style:solid;border-color:#b03a2e"></span>Progression à pied</span></div>
+    <div id="layers"><h2>Calques et étapes</h2><div id="layers-list"></div></div>
+    <div id="foot">Carte du guide <i>Construire son itinéraire de voyage pour le Japon</i>. Cliquez sur une étape du panneau ou sur un marqueur pour le détail. Fond de carte © OpenStreetMap. Outil compagnon : <a href="https://evasionsrebelles.github.io/construire-son-itineraire/">Construire son itinéraire</a>.</div>
+  </aside>
+  <div id="map"></div>
+</div>
+<script src="vendor/leaflet.js"></script>
+<script>const DATA={"layers": [{"name": "La journée, étape par étape", "points": [{"name": "Château d’Osaka", "coords": [34.6873, 135.5262], "desc": "La matinée s’ouvre sur le site emblématique, avant que l’affluence touristique ne s’installe.", "role": "journee", "when": "Matin"}, {"name": "Quartier de Kyōbashi", "coords": [34.6968, 135.5345], "desc": "On poursuit à pied vers le quartier commerçant voisin, en gardant la même direction, sans reprendre le métro pour quelques stations.", "role": "journee", "when": "Fin de matinée"}, {"name": "Rue commerçante Tenjinbashisuji", "coords": [34.697, 135.5123], "desc": "L’après-midi laisse de la place à la flânerie et à la restauration de rue, qui font partie de l’identité d’Osaka au même titre que ses monuments.", "role": "journee", "when": "Après-midi"}, {"name": "Sanctuaire Osaka Tenmangū", "coords": [34.6964, 135.5128], "desc": "Un détour par le sanctuaire du quartier, une pause dans une rue commerçante abritée, un en-cas pris sur le pouce : ces moments structurent la journée autant que les sites.", "role": "journee", "when": "Après-midi"}, {"name": "Soirée à Nakanoshima", "coords": [34.6925, 135.5068], "desc": "La soirée se termine dans le même secteur animé, sans trajet supplémentaire. Le retour à l’hébergement se fait en une seule correspondance.", "role": "journee", "when": "Soirée"}], "routes": [{"coords": [[34.6873, 135.5262], [34.6968, 135.5345], [34.697, 135.5123], [34.6964, 135.5128], [34.6925, 135.5068]], "kind": "journee", "label": "", "desc": ""}]}]};</script>
+<script src="app.js"></script>
+</body>
+</html>

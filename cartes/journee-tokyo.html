@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Une journée type à Tokyo — Évasions Rebelles Japon</title>
+<meta name="description" content="Une progression par secteur, sans revenir sur vos pas : Asakusa tôt le matin, Ueno, Yanaka, puis un secteur plus animé l’après-midi et la soirée sur p">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <div id="brand"><b>Évasions Rebelles</b><span>Guide GCI</span></div>
+    <div id="head"><h1>Une journée type à Tokyo</h1><p>Une progression par secteur, sans revenir sur vos pas : Asakusa tôt le matin, Ueno, Yanaka, puis un secteur plus animé l’après-midi et la soirée sur place. Retenez la méthode, pas les adresses : un point d’ancrage, une direction d’ensemble, des marges pour respirer.</p><div class="meta"><span class="chip">Chapitre 4</span><span class="chip">Moins de lieux, plus de temps</span></div></div>
+    <div id="legend"><h2>Légende</h2><span class="leg"><span class="dot" style="background:#b03a2e"></span>Étape de la journée</span><span class="leg"><span class="line" style="border-top-style:solid;border-color:#b03a2e"></span>Progression à pied</span></div>
+    <div id="layers"><h2>Calques et étapes</h2><div id="layers-list"></div></div>
+    <div id="foot">Carte du guide <i>Construire son itinéraire de voyage pour le Japon</i>. Cliquez sur une étape du panneau ou sur un marqueur pour le détail. Fond de carte © OpenStreetMap. Outil compagnon : <a href="https://evasionsrebelles.github.io/construire-son-itineraire/">Construire son itinéraire</a>.</div>
+  </aside>
+  <div id="map"></div>
+</div>
+<script src="vendor/leaflet.js"></script>
+<script>const DATA={"layers": [{"name": "La journée, étape par étape", "points": [{"name": "Temple Sensō-ji, Asakusa", "coords": [35.7148, 139.7967], "desc": "Le secteur tranquille du matin, avant l’arrivée des groupes. Un temple, un jardin ou un musée peu fréquenté avant 10 h.", "role": "journee", "when": "Tôt le matin"}, {"name": "Rue Nakamise-dōri", "coords": [35.7118, 139.7965], "desc": "La rue commerçante qui mène au temple, au moment où les premiers cafés ouvrent et où les ruelles commencent à peine à s’animer.", "role": "journee", "when": "Matin"}, {"name": "Parc d’Ueno et ses musées", "coords": [35.7146, 139.7745], "desc": "Le quartier voisin, rejoint à pied ou en une station de métro : on enchaîne sans revenir sur ses pas, en gardant une direction d’ensemble.", "role": "journee", "when": "Fin de matinée"}, {"name": "Yanaka, le quartier bas et ancien", "coords": [35.7275, 139.7657], "desc": "Yanaka prolonge naturellement la matinée sans rupture de rythme. Alternative calme du matin citée dans le guide : le jardin de Nezu, tout proche, où l’on marche seul sur les allées.", "role": "journee", "when": "Midi"}, {"name": "Akihabara", "coords": [35.6984, 139.7731], "desc": "L’après-midi glisse vers un secteur plus animé : commerces, rues marchandes et ambiance de rue prennent le relais des visites culturelles. Variante dans le même axe : Ueno-Hirokoji.", "role": "journee", "when": "Après-midi"}, {"name": "Soirée à Akihabara", "coords": [35.7005, 139.7715], "desc": "Dîner ou déambulation non loin du point d’arrivée de l’après-midi, sans trajet supplémentaire. Le retour à l’hébergement se fait en une seule correspondance.", "role": "journee", "when": "Soirée"}], "routes": [{"coords": [[35.7148, 139.7967], [35.7118, 139.7965], [35.7146, 139.7745], [35.7275, 139.7657], [35.6984, 139.7731], [35.7005, 139.7715]], "kind": "journee", "label": "", "desc": ""}]}]};</script>
+<script src="app.js"></script>
+</body>
+</html>

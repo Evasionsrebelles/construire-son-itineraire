@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Une journée type avec un hébergement traditionnel — Évasions Rebelles Japon</title>
+<meta name="description" content="Exemple choisi : Hakone, cohérent avec les itinéraires du chapitre 6. La journée s’organise autour de l’heure d’arrivée au ryokan : après-midi allégé,">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <div id="brand"><b>Évasions Rebelles</b><span>Guide GCI</span></div>
+    <div id="head"><h1>Une journée type avec un hébergement traditionnel</h1><p>Exemple choisi : Hakone, cohérent avec les itinéraires du chapitre 6. La journée s’organise autour de l’heure d’arrivée au ryokan : après-midi allégé, installation sans précipitation, bain avant le dîner servi à heure fixe. La même logique vaut pour toute contrainte horaire.</p><div class="meta"><span class="chip">Chapitre 4</span><span class="chip">Exemple : Hakone</span></div></div>
+    <div id="legend"><h2>Légende</h2><span class="leg"><span class="dot" style="background:#b03a2e"></span>Étape de la journée</span><span class="leg"><span class="line" style="border-top-style:solid;border-color:#b03a2e"></span>Progression à pied</span></div>
+    <div id="layers"><h2>Calques et étapes</h2><div id="layers-list"></div></div>
+    <div id="foot">Carte du guide <i>Construire son itinéraire de voyage pour le Japon</i>. Cliquez sur une étape du panneau ou sur un marqueur pour le détail. Fond de carte © OpenStreetMap. Outil compagnon : <a href="https://evasionsrebelles.github.io/construire-son-itineraire/">Construire son itinéraire</a>.</div>
+  </aside>
+  <div id="map"></div>
+</div>
+<script src="vendor/leaflet.js"></script>
+<script>const DATA={"layers": [{"name": "La journée, étape par étape", "points": [{"name": "Visite légère le matin : musée en plein air de Hakone", "coords": [35.2447, 139.0507], "desc": "Exemple à Hakone, cohérent avec les itinéraires du chapitre 6. Certaines journées ne se construisent pas autour d’une liste de visites, mais autour d’une heure d’arrivée.", "role": "journee", "when": "Matin"}, {"name": "Gare de Gōra, train de montagne Hakone Tozan", "coords": [35.2506, 139.048], "desc": "On quitte les visites une ou deux heures plus tôt que d’habitude, pour rejoindre l’hébergement avec une marge suffisante.", "role": "journee", "when": "Début d’après-midi"}, {"name": "Arrivée au ryokan, installation", "coords": [35.2512, 139.0502], "desc": "Prendre le temps de découvrir sa chambre et de comprendre le fonctionnement des bains. Ce temps d’installation fait partie du séjour, il ne se compense pas.", "role": "journee", "when": "Milieu d’après-midi"}, {"name": "Bain thermal, onsen", "coords": [35.2528, 139.0538], "desc": "Le rythme du ryokan impose ensuite le sien : le bain thermal avant le dîner, sans précipitation.", "role": "journee", "when": "Fin d’après-midi"}, {"name": "Dîner servi à heure fixe", "coords": [35.2502, 139.0488], "desc": "Le repas est servi à heure fixe et la chambre est préparée pendant le dîner. Encore faut-il arriver disponible, et non épuisé par une journée trop remplie.", "role": "journee", "when": "Soirée"}], "routes": [{"coords": [[35.2447, 139.0507], [35.2506, 139.048], [35.2512, 139.0502], [35.2528, 139.0538], [35.2502, 139.0488]], "kind": "journee", "label": "", "desc": ""}]}]};</script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,36 +1,86 @@
-
-*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',Arial,sans-serif;color:#263238}
+/* Cartes du guide GCI — Évasions Rebelles Japon
+   Rendu volontairement sobre : blanc, gris, noir, un seul accent. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;color:#1c1c1c;
+  font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 #app{display:flex;height:100vh}
-#panel{width:370px;min-width:370px;height:100%;overflow-y:auto;background:#fff;box-shadow:2px 0 10px rgba(0,0,0,.18);z-index:1000;display:flex;flex-direction:column}
-#brand{background:#1f4e79;color:#fff;padding:10px 18px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
-#brand b{font-weight:700}#brand span{opacity:.85;letter-spacing:.05em;text-transform:none;font-size:12px}
-#head{padding:16px 18px 10px;border-bottom:1px solid #eceff1}
-#head h1{font-size:22px;line-height:1.25;margin:0 0 8px;color:#173a5c}
-#head p{margin:0 0 10px;font-size:14px;line-height:1.5;color:#455a64}
-.meta{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
-.chip{background:#eef4f9;color:#1f4e79;border:1px solid #cfdfec;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600}
-#legend{padding:10px 18px;border-bottom:1px solid #eceff1;font-size:12.5px;color:#455a64}
-#legend h2,#layers h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#78909c;margin:0 0 8px}
-.leg{display:inline-flex;align-items:center;gap:6px;margin:0 12px 5px 0}
-.dot{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);display:inline-block}
-.line{display:inline-block;width:24px;border-top:3px dashed #6a4c93;vertical-align:middle}
-#layers{padding:12px 18px 18px}
-.layer{margin-bottom:14px}
-.layer-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14.5px;color:#173a5c;margin-bottom:6px;cursor:pointer}
-.layer-head input{width:16px;height:16px;accent-color:#1f4e79}
-.layer-head .count{margin-left:auto;font-size:11.5px;color:#90a4ae;font-weight:600;white-space:nowrap}
-.item{display:flex;gap:10px;padding:8px 8px;border-radius:8px;cursor:pointer;align-items:flex-start}
-.item:hover{background:#f2f7fb}
-.num{flex:0 0 24px;width:24px;height:24px;border-radius:50%;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
-.item .t{font-size:14px;font-weight:600;line-height:1.35}
-.item .d{font-size:12.5px;line-height:1.45;color:#546e7a;margin-top:2px}
-.item .when{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#b03a2e}
-#foot{margin-top:auto;padding:12px 18px;border-top:1px solid #eceff1;font-size:12px;line-height:1.5;color:#78909c}
-#foot a{color:#1f4e79}
-#map{flex:1;height:100%}
-.pin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center}
-.pin span{transform:rotate(45deg);color:#fff;font-weight:700;font-size:13px}
-.leaflet-popup-content{font-size:13.5px;line-height:1.5;margin:12px 16px}
-.leaflet-popup-content b{color:#173a5c;font-size:14.5px}
-.leaflet-popup-content .when{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#b03a2e}
-@media(max-width:760px){#app{flex-direction:column}#panel{width:100%;min-width:0;height:46%}#map{height:54%}}
+#panel{width:392px;min-width:392px;height:100%;overflow-y:auto;background:#fff;
+  border-right:1px solid #d9d9d9;z-index:1000;display:flex;flex-direction:column}
+#brand{display:flex;justify-content:space-between;align-items:baseline;
+  padding:12px 20px 10px;border-bottom:3px solid #a93226}
+#brand b{font-family:Georgia,"Times New Roman",serif;font-size:16px;letter-spacing:.02em}
+#brand span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6b6b6b}
+#head{padding:18px 20px 6px}
+#head h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;
+  font-size:25px;line-height:1.2;margin:0 0 10px}
+#head p{margin:0 0 12px;font-size:14px;line-height:1.6;color:#333}
+#head .meta{font-size:12px;color:#6b6b6b;border-top:1px solid #e5e5e5;
+  border-bottom:1px solid #e5e5e5;padding:7px 0;margin-bottom:4px}
+#legend{padding:12px 20px 4px;font-size:12.5px;color:#444;line-height:1.9}
+#legend h2,#layers>h2{font-size:11px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:#6b6b6b;margin:0 0 6px}
+.leg{display:inline-block;margin-right:16px;white-space:nowrap}
+.leg .pin-demo{display:inline-flex;align-items:center;justify-content:center;
+  width:17px;height:17px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+  background:#a93226;color:#fff;font-size:10px;font-weight:700;vertical-align:-3px;margin-right:5px}
+.leg .pin-demo i{transform:rotate(45deg);font-style:normal}
+.leg .line{display:inline-block;width:26px;vertical-align:middle;margin-right:6px}
+.leg .solid{border-top:3px solid #333}
+.leg .dashed{border-top:3px dashed #777}
+#layers{padding:14px 20px 20px}
+.layer{margin-bottom:22px}
+.layer-head{display:flex;align-items:baseline;gap:8px;cursor:pointer;
+  font-family:Georgia,"Times New Roman",serif;font-size:16.5px;
+  border-bottom:1px solid #d9d9d9;padding-bottom:6px;margin-bottom:4px}
+.layer-head input{accent-color:#a93226;width:15px;height:15px;position:relative;top:2px}
+.layer-head .count{margin-left:auto;font-family:inherit;font-size:11.5px;color:#8a8a8a;white-space:nowrap}
+.item{display:flex;gap:11px;padding:10px 6px;cursor:pointer;align-items:flex-start;
+  border-bottom:1px solid #f0f0f0}
+.item:hover{background:#faf7f5}
+.item .num{flex:0 0 23px;width:23px;height:23px;border-radius:50%;background:#a93226;
+  color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;
+  justify-content:center;margin-top:2px}
+.item .num.sub{background:#fff;color:#a93226;border:1.5px solid #a93226;font-size:10.5px}
+.item img.thumb{flex:0 0 66px;width:66px;height:50px;object-fit:cover;border-radius:2px;
+  background:#eee;display:block}
+.item .txt{min-width:0}
+.item .when{font-size:10.5px;font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;color:#a93226}
+.item .t{font-size:14.5px;font-weight:600;line-height:1.35;margin:1px 0 3px}
+.item .d{font-size:12.8px;line-height:1.55;color:#4a4a4a}
+.item .role{font-size:11px;color:#8a8a8a;margin-top:4px}
+#foot{margin-top:auto;padding:14px 20px;border-top:1px solid #e5e5e5;
+  font-size:12px;line-height:1.6;color:#6b6b6b}
+#foot a{color:#a93226}
+#mapwrap{flex:1;position:relative;height:100%}
+#map{position:absolute;inset:0}
+#basemap-switch{position:absolute;top:12px;right:12px;z-index:1000;display:flex;
+  background:#fff;border:1px solid #bbb;border-radius:3px;overflow:hidden;
+  box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#basemap-switch button{appearance:none;border:0;background:#fff;color:#333;
+  font:inherit;font-size:12.5px;padding:7px 12px;cursor:pointer}
+#basemap-switch button+button{border-left:1px solid #ddd}
+#basemap-switch button:hover{background:#f4f4f4}
+#basemap-switch button.active{background:#1c1c1c;color:#fff}
+.pin{width:27px;height:27px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+  background:#a93226;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45);
+  display:flex;align-items:center;justify-content:center}
+.pin span{transform:rotate(45deg);color:#fff;font-weight:700;font-size:12.5px}
+.pin.sub{background:#fff;border-color:#a93226}
+.pin.sub span{color:#a93226;font-size:10.5px}
+.leaflet-popup-content{font-size:13.5px;line-height:1.55;margin:0;width:264px!important}
+.leaflet-popup-content .pop{padding:12px 14px 11px}
+.leaflet-popup-content img.pop-img{display:block;width:100%;height:158px;
+  object-fit:cover;border-radius:4px 4px 0 0;background:#eee}
+.leaflet-popup-content .when{font-size:10.5px;font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;color:#a93226}
+.leaflet-popup-content b.t{font-family:Georgia,"Times New Roman",serif;
+  font-weight:400;font-size:16.5px;line-height:1.3;display:block;margin:2px 0 5px}
+.leaflet-popup-content .credit{font-size:10.5px;color:#8a8a8a;margin-top:8px;line-height:1.45}
+.leaflet-popup-content .credit a{color:#8a8a8a}
+@media(max-width:760px){
+  #app{flex-direction:column}
+  #panel{width:100%;min-width:0;height:48%;border-right:0;border-bottom:1px solid #d9d9d9}
+  #mapwrap{height:52%}
+  #basemap-switch button{padding:6px 8px;font-size:11.5px}
+}

@@ -1,15 +1,57 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cartes du guide — Évasions Rebelles Japon</title><link rel="stylesheet" href="style.css">
-<style>body{background:#f4f7fa}header{background:#1f4e79;color:#fff;padding:28px 22px}header h1{margin:0 0 8px;font-size:26px}header p{margin:0;max-width:760px;line-height:1.55;opacity:.92}
-main{max-width:1100px;margin:0 auto;padding:24px 18px 40px}h2{color:#173a5c;margin:26px 0 14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
-.card{background:#fff;border-radius:12px;overflow:hidden;text-decoration:none;color:#263238;box-shadow:0 2px 10px rgba(23,58,92,.12);display:block}
-.card img{width:100%;height:190px;object-fit:cover;object-position:top left;display:block;background:#dfe9f2}
-.ct{display:block;font-weight:700;color:#173a5c;padding:14px 16px 4px}.cd{display:block;font-size:13.5px;line-height:1.5;color:#546e7a;padding:0 16px 16px}
-footer{padding:18px 22px;font-size:12.5px;color:#78909c}</style></head><body>
-<header><h1>Cartes du guide <i>Construire son itinéraire de voyage pour le Japon</i></h1>
-<p>Les journées types du chapitre 4 et les trois itinéraires du chapitre 6, en cartes interactives : cliquez sur une carte, puis sur ses étapes. Moins de lieux, plus de temps.</p></header>
-<main><h2>Journées types — chapitre 4</h2><div class="grid"><a class="card" href="journee-tokyo.html"><img src="screenshots/journee-tokyo.png" alt="Carte : Une journée type à Tokyo"><span class="ct">Une journée type à Tokyo</span><span class="cd">Une progression par secteur, sans revenir sur vos pas : Asakusa tôt le matin, Ueno, Yanaka, puis un secteur plus animé l’après-mid…</span><a class="card" href="journee-kyoto.html"><img src="screenshots/journee-kyoto.png" alt="Carte : Une journée type à Kyoto"><span class="ct">Une journée type à Kyoto</span><span class="cd">Exemple choisi : Higashiyama. Le schéma du guide s’applique aussi à Arashiyama, à condition de ne pas chercher à relier les deux d…</span><a class="card" href="journee-osaka.html"><img src="screenshots/journee-osaka.png" alt="Carte : Une journée type à Osaka"><span class="ct">Une journée type à Osaka</span><span class="cd">Exemple choisi : le château le matin, puis le secteur nord, Tenjinbashisuji et Nakanoshima, en gardant la même direction. Osaka se…</span><a class="card" href="journee-ryokan.html"><img src="screenshots/journee-ryokan.png" alt="Carte : Une journée type avec un hébergement traditionnel"><span class="ct">Une journée type avec un hébergement traditionnel</span><span class="cd">Exemple choisi : Hakone, cohérent avec les itinéraires du chapitre 6. La journée s’organise autour de l’heure d’arrivée au ryokan …</span></a></div>
-<h2>Itinéraires exemples — chapitre 6</h2><div class="grid"><a class="card" href="itineraire-10-jours.html"><img src="screenshots/itineraire-10-jours.png" alt="Carte : Itinéraire 1 : Tokyo, Hakone et Kawagoe — 10 jours"><span class="ct">Itinéraire 1 : Tokyo, Hakone et Kawagoe — 10 jours</span><span class="cd">Une base, une seule étape. Tokyo les jours 1 à 5, deux nuits à Hakone, retour à Tokyo les jours 8 à 10 : neuf nuits, deux changeme…</span></a><a class="card" href="itineraire-14-jours.html"><img src="screenshots/itineraire-14-jours.png" alt="Carte : Itinéraire 2 : Tokyo, Hakone et Kansai — 14 jours"><span class="ct">Itinéraire 2 : Tokyo, Hakone et Kansai — 14 jours</span><span class="cd">Deux bases, une étape, un seul sens de circulation. Quatre nuits à Tokyo, deux nuits à Hakone, sept nuits à Kyoto : treize nuits, …</span></a><a class="card" href="itineraire-21-jours.html"><img src="screenshots/itineraire-21-jours.png" alt="Carte : Itinéraire 3 : Tokyo, Alpes japonaises et Kansai — 21 jours"><span class="ct">Itinéraire 3 : Tokyo, Alpes japonaises et Kansai — 21 jours</span><span class="cd">Deux bases, trois étapes, aucun retour en arrière. Cinq nuits à Tokyo, deux à Matsumoto, trois à Takayama, deux à Kanazawa, huit à…</span></a></div></main>
-<footer>Évasions Rebelles Japon — fond de carte © OpenStreetMap. Outil compagnon : <a href="https://evasionsrebelles.github.io/construire-son-itineraire/">Construire son itinéraire</a>.</footer>
-</body></html>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartes du guide — Évasions Rebelles Japon</title>
+<meta name="description" content="Les journées types du chapitre 4 et les trois itinéraires du chapitre 6 du guide Construire son itinéraire de voyage pour le Japon, en cartes interactives.">
+<link rel="stylesheet" href="style.css">
+<style>
+body{height:auto}
+.wrap{max-width:860px;margin:0 auto;padding:34px 22px 50px}
+.top{border-bottom:3px solid #a93226;padding-bottom:14px;display:flex;justify-content:space-between;align-items:baseline}
+.top b{font-family:Georgia,"Times New Roman",serif;font-size:17px}
+.top span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6b6b6b}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:31px;line-height:1.25;margin:30px 0 12px}
+.lede{font-size:15.5px;line-height:1.65;color:#333;max-width:680px}
+h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:21px;margin:38px 0 4px}
+.sub{color:#6b6b6b;font-size:13.5px;margin:0 0 10px}
+ul.cartes{list-style:none;margin:0;padding:0;border-top:1px solid #d9d9d9}
+ul.cartes li{border-bottom:1px solid #e5e5e5}
+ul.cartes a{display:flex;gap:18px;align-items:center;padding:14px 4px;text-decoration:none;color:#1c1c1c}
+ul.cartes a:hover{background:#faf7f5}
+ul.cartes img{width:150px;height:96px;object-fit:cover;object-position:top left;border:1px solid #ddd;flex:0 0 150px;background:#f2f2f2}
+ul.cartes .t{font-family:Georgia,"Times New Roman",serif;font-size:18px;display:block;margin-bottom:5px}
+ul.cartes .d{font-size:13.5px;line-height:1.55;color:#4a4a4a;display:block}
+footer{margin-top:44px;border-top:1px solid #e5e5e5;padding-top:14px;font-size:12.5px;line-height:1.65;color:#6b6b6b}
+footer a{color:#a93226}
+@media(max-width:620px){ul.cartes img{width:104px;height:72px;flex-basis:104px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><b>Évasions Rebelles</b><span>Guide GCI</span></div>
+  <h1>Cartes du guide <i>Construire son itinéraire de voyage pour le Japon</i></h1>
+  <p class="lede">Sept cartes qui accompagnent le guide : les journées types du chapitre 4, qui montrent comment construire une journée par secteur, et les trois itinéraires du chapitre 6, jour par jour. Sur chaque carte, le panneau de gauche liste les points dans l'ordre ; un clic zoome sur le lieu et ouvre sa fiche, photo comprise. Le fond de carte se change en haut à droite : plan, relief, satellite ou hybride.</p>
+
+  <h2>Journées types</h2>
+  <p class="sub">Chapitre 4 — Des journées cohérentes, un secteur à la fois.</p>
+  <ul class="cartes">
+    <li><a href="journee-tokyo.html"><img src="screenshots/journee-tokyo.png" alt="Carte : une journée type à Tokyo"><span><span class="t">Une journée type à Tokyo</span><span class="d">Asakusa tôt le matin, Ueno, Yanaka, Nezu, puis Akihabara l'après-midi et la soirée sur place. Sept points, une seule direction.</span></span></a></li>
+    <li><a href="journee-kyoto.html"><img src="screenshots/journee-kyoto.png" alt="Carte : une journée type à Kyoto"><span><span class="t">Une journée type à Kyoto</span><span class="d">L'exemple Higashiyama : Kiyomizu-dera à l'ouverture du jour, les ruelles, Gion, et la soirée à Ponto-chō. Le même schéma vaut pour Arashiyama, un autre jour.</span></span></a></li>
+    <li><a href="journee-osaka.html"><img src="screenshots/journee-osaka.png" alt="Carte : une journée type à Osaka"><span><span class="t">Une journée type à Osaka</span><span class="d">Le château le matin, puis le secteur nord et sa rue commerçante couverte, la soirée à Nakanoshima. Un secteur en profondeur, pas un survol.</span></span></a></li>
+    <li><a href="journee-ryokan.html"><img src="screenshots/journee-ryokan.png" alt="Carte : une journée type avec un hébergement traditionnel"><span><span class="t">Une journée type avec un hébergement traditionnel</span><span class="d">Exemple à Hakone : la journée s'organise autour de l'heure d'arrivée au ryokan. Visite légère, installation, bain, dîner à heure fixe.</span></span></a></li>
+  </ul>
+
+  <h2>Itinéraires exemples</h2>
+  <p class="sub">Chapitre 6 — La méthode mise en pratique, le numéro du marqueur est le jour du guide.</p>
+  <ul class="cartes">
+    <li><a href="itineraire-10-jours.html"><img src="screenshots/itineraire-10-jours.png" alt="Carte : itinéraire 10 jours"><span><span class="t">Itinéraire 1 : Tokyo, Hakone et Kawagoe, 10 jours</span><span class="d">Une base, une seule étape. Neuf nuits, deux changements d'hébergement, et Kawagoe en excursion depuis Tokyo.</span></span></a></li>
+    <li><a href="itineraire-14-jours.html"><img src="screenshots/itineraire-14-jours.png" alt="Carte : itinéraire 14 jours"><span><span class="t">Itinéraire 2 : Tokyo, Hakone et Kansai, 14 jours</span><span class="d">Deux bases, une étape, un seul sens de circulation, de Tokyo à Kyoto, avec Nara et Osaka en excursions.</span></span></a></li>
+    <li><a href="itineraire-21-jours.html"><img src="screenshots/itineraire-21-jours.png" alt="Carte : itinéraire 21 jours"><span><span class="t">Itinéraire 3 : Tokyo, Alpes japonaises et Kansai, 21 jours</span><span class="d">Deux bases, trois étapes, aucun retour en arrière : Matsumoto, Takayama, Kanazawa, puis Kyoto et le Kansai en profondeur.</span></span></a></li>
+  </ul>
+
+  <footer>Évasions Rebelles Japon. Fonds de carte © Google Maps, photos libres de droit (crédits dans chaque fiche et dans <a href="CREDITS.md">CREDITS.md</a>). Outil compagnon du guide : <a href="https://evasionsrebelles.github.io/construire-son-itineraire/">Construire son itinéraire</a>.</footer>
+</div>
+</body>
+</html>

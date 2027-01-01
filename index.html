@@ -4,19 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Construire son itinéraire</title>
-  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
   <header class="app-header">
     <h1>Construire son itinéraire</h1>
     <p class="subtitle">Outil de lucidité : jours, nuits, euros. Pas de planification automatique.</p>
+    <p class="subtitle"><a href="https://evasionsrebelles.com/">Évasions Rebelles</a> · <a href="https://evasionsrebelles.github.io/construire-son-itineraire/cartes/">Cartes du guide</a></p>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Navigation principale">
     <button class="tab active" role="tab" data-tab="aide" aria-selected="true">Mode d'emploi</button>
-    <button class="tab" role="tab" data-tab="destinations" aria-selected="false">Mes destinations</button>
-    <button class="tab" role="tab" data-tab="itineraire" aria-selected="false">Mon itinéraire</button>
+    <button class="tab" role="tab" data-tab="destinations" aria-selected="false">Vos territoires</button>
+    <button class="tab" role="tab" data-tab="itineraire" aria-selected="false">Votre itinéraire jour par jour</button>
     <button class="tab" role="tab" data-tab="budget" aria-selected="false">Budget &amp; JR Pass</button>
     <button class="tab" role="tab" data-tab="exemple" aria-selected="false">Exemple</button>
   </nav>
@@ -40,6 +41,6 @@
     <button id="btn-reset" class="btn btn-danger">Effacer</button>
   </footer>
 
-  <script src="assets/app.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

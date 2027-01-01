@@ -2,7 +2,7 @@
   --bg: #F4F6F8;
   --header-bg: #E8EEF5;
   --text: #1F2937;
-  --muted: #6B7280;
+  --muted: #4B5563;
   --border: #D1D5DB;
   --green-bg: #E6F4EA; --green-fg: #137333;
   --red-bg: #FCE8E6;   --red-fg: #A50E0E;
@@ -29,7 +29,9 @@ body {
   padding: 1.2rem 1rem 1rem;
 }
 .app-header h1 { margin: 0; font-size: 1.6rem; }
-.subtitle { margin: .3rem 0 0; font-size: .85rem; color: #ccc; font-style: italic; }
+.subtitle { margin: .3rem 0 0; font-size: .9rem; color: #E5E7EB; font-style: italic; }
+.app-header a { color: #FFFFFF; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.app-header a:hover, .app-header a:focus { color: #FDE68A; }
 
 .tabs {
   display: flex;
@@ -104,36 +106,40 @@ td.left { text-align: left; }
 
 input, select, textarea {
   font: inherit;
-  padding: .25rem .35rem;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: #fff;
+  padding: .45rem .55rem;
+  border: 1.5px solid #9CA3AF;
+  border-radius: 6px;
+  background: #FFF9E6;
   color: var(--text);
   width: 100%;
   min-width: 0;
+  min-height: 2.4rem;
 }
+input::placeholder, textarea::placeholder { color: #6B7280; opacity: 1; font-style: italic; }
 input:focus, select:focus, textarea:focus {
-  outline: 2px solid var(--blue-fg);
+  outline: 3px solid var(--blue-fg);
   outline-offset: 1px;
+  background: #FFFFFF;
+  border-color: var(--blue-fg);
 }
-td input, td select { border: none; background: transparent; }
-td input:focus, td select:focus { background: #fff; }
+td input, td select { border: 1.5px solid #9CA3AF; background: #FFF9E6; }
+td input:focus, td select:focus { background: #FFFFFF; }
+input[readonly] { background: #EEF2F7; border-style: dashed; color: #374151; cursor: default; }
+input[type="checkbox"] { width: 1.35rem; height: 1.35rem; min-height: 0; accent-color: var(--blue-fg); cursor: pointer; }
 
 .num { text-align: center; }
 
 td.auto-w input[type="text"],
 td.auto-w select {
-  width: auto;
-  min-width: 7ch;
-  max-width: 40ch;
-  text-overflow: ellipsis;
-  field-sizing: content;
+  width: 100%;
+  min-width: 10ch;
+  max-width: none;
+  field-sizing: fixed;
 }
 
 td.wide input[type="text"] {
   width: 100%;
-  min-width: 180px;
-  text-overflow: ellipsis;
+  min-width: 150px;
 }
 
 /* Verrouillage des lignes du bloc (hors tête) : on garde la couleur du bloc
@@ -146,7 +152,7 @@ td.nuits-locked {
 }
 td.nuits-locked input {
   pointer-events: none;
-  background: transparent;
+  background: #EEF2F7;
   color: var(--text);
   font-weight: 700;
 }
@@ -180,7 +186,7 @@ td.bloc-5 { background: #E0F7FA; }
 }
 .nb-stepper button:hover { background: var(--blue-bg); }
 .nb-stepper input[type="number"] {
-  width: 56px;
+  width: 72px;
   text-align: center;
   border: 1px solid var(--border);
   background: #fff;
@@ -219,10 +225,12 @@ td.bloc-5 { background: #E0F7FA; }
   min-width: 140px;
 }
 .params .readonly {
-  background: var(--header-bg);
-  padding: .25rem .5rem;
-  border-radius: 4px;
+  background: #EEF2F7;
+  border: 1.5px dashed #9CA3AF;
+  padding: .45rem .5rem;
+  border-radius: 6px;
   text-align: center;
+  min-height: 2.4rem;
 }
 
 .comparatif {
@@ -237,7 +245,7 @@ td.bloc-5 { background: #E0F7FA; }
 .comparatif.neutral { background: var(--yellow-bg); color: var(--yellow-fg); }
 
 .note {
-  font-size: .8rem;
+  font-size: .88rem;
   color: var(--muted);
   font-style: italic;
   margin: .3rem 0;
@@ -315,7 +323,7 @@ td.bloc-5 { background: #E0F7FA; }
   min-width: 150px;
   text-align: left;
 }
-.add-poste-panel input[type="number"] { width: 110px; }
+.add-poste-panel input[type="number"] { width: 140px; }
 
 .visually-hidden {
   position: absolute; width: 1px; height: 1px;
@@ -327,3 +335,28 @@ td.bloc-5 { background: #E0F7FA; }
   .tab { font-size: .8rem; padding: .4rem .6rem; }
   main { padding: .6rem; }
 }
+
+
+/* Clarté de saisie : chaque case à remplir se voit au premier coup d'œil. */
+.guide-start {
+  background: #EFF6FF;
+  border: 2px solid var(--blue-fg);
+  border-radius: 8px;
+  color: #1E3A5F;
+  font-size: .95rem;
+  margin: .7rem 0;
+  padding: .8rem 1rem;
+  text-align: left;
+}
+.guide-start strong { color: #123B73; }
+td { background: #FFFFFF; }
+td.c-green, td.c-red, td.c-yellow, td.c-blue,
+td.bloc-0, td.bloc-1, td.bloc-2, td.bloc-3, td.bloc-4, td.bloc-5 { background-clip: padding-box; }
+.btn { min-height: 2.4rem; }
+.tab { min-height: 2.4rem; }
+
+td select { padding-left: .35rem; padding-right: .2rem; }
+.add-poste-panel label { flex: 1 1 160px; }
+
+td input[data-champ="nbNuits"] { min-width: 7.5ch; }
+td input[data-champ="dureeTransport"] { min-width: 8ch; }

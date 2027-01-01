@@ -34,7 +34,7 @@ const SUGGESTIONS_TERRITOIRES = ['Kantō', 'Tokyo', 'Kamakura', 'Nikkō', 'Hakon
 function etatInitial() {
   return {
     ongletActif: 'aide',
-    destinations: [],
+    destinations: [{ nom: '', priorite: 'Souhaitée', duree: '', decision: 'À décider' }],
     itineraire: {
       dateArrivee: '',
       dateDepart: '',
@@ -557,6 +557,7 @@ function renderAide() {
   const el = $('#tab-aide');
   el.innerHTML = `
     <h2>Mode d'emploi</h2>
+    <div class="guide-start"><strong>Vous commencez ici :</strong> allez dans l'onglet <strong>Vos territoires</strong> et écrivez une première destination dans la case jaune, par exemple Kyoto. Les cases jaunes sont les cases à remplir, les cases grises en pointillés sont calculées pour vous.</div>
 
     <div class="card">
       <h3>À quoi sert cet outil</h3>
@@ -645,13 +646,13 @@ function renderDestinations() {
       : d.decision === 'Réduire' ? 'c-yellow' : '';
     rows += `
       <tr>
-        <td class="left auto-w"><input type="text" data-dest="${i}" data-champ="nom" value="${escapeAttr(d.nom)}" list="suggestions-territoires" aria-label="Destination ${i + 1}"></td>
+        <td class="left auto-w"><input type="text" data-dest="${i}" data-champ="nom" value="${escapeAttr(d.nom)}" placeholder="Écrivez une destination, par exemple Kyoto" list="suggestions-territoires" aria-label="Destination ${i + 1}"></td>
         <td>
           <select data-dest="${i}" data-champ="priorite" aria-label="Priorité ${i + 1}">
             ${LISTES.priorite.map(p => `<option ${p === d.priorite ? 'selected' : ''}>${p}</option>`).join('')}
           </select>
         </td>
-        <td><input type="number" class="num" min="0" step="1" data-dest="${i}" data-champ="duree" value="${escapeAttr(d.duree)}" aria-label="Durée ${i + 1}"></td>
+        <td><input type="number" class="num" min="0" step="1" data-dest="${i}" data-champ="duree" placeholder="Nombre de jours" value="${escapeAttr(d.duree)}" aria-label="Durée ${i + 1}"></td>
         <td class="${clsDecision}">
           <select data-dest="${i}" data-champ="decision" aria-label="Décision ${i + 1}">
             ${LISTES.decision.map(p => `<option ${p === d.decision ? 'selected' : ''}>${p}</option>`).join('')}
@@ -667,6 +668,7 @@ function renderDestinations() {
     <p class="note">Listez vos envies, classez vos priorités, puis choisissez avant de construire votre itinéraire.
     Les destinations conservées, à décider ou à réduire alimentent les listes « Ville visitée » et « Nuit à ». Celles en décision Retirer en sont exclues. Suggestions du guide, saisie libre conservée.</p>
     <datalist id="suggestions-territoires">${SUGGESTIONS_TERRITOIRES.map(x => `<option value="${escapeAttr(x)}"></option>`).join('')}</datalist>
+    ${state.destinations.some(d => (d.nom || '').trim()) ? '' : (state.destinations.length ? '<div class="guide-start"><strong>Commencez ici, étape 1 sur 3 :</strong> écrivez une destination dans la première case jaune, par exemple Kyoto, puis indiquez combien de jours vous voulez y passer. Ajoutez ensuite vos autres envies, une ligne par destination.</div>' : '<div class="guide-start"><strong>Commencez ici, étape 1 sur 3 :</strong> cliquez sur le bouton Ajouter une destination ci-dessous, puis écrivez votre première destination dans la case jaune, par exemple Kyoto.</div>')}
     ${resumeDureesHtml()}
 
     <div class="table-wrap">
@@ -738,7 +740,7 @@ function majMenusItineraire() {
     const idx = parseInt(sel.dataset.itin, 10);
     const champ = sel.dataset.champ;
     const courant = state.itineraire.lignes[idx][champ] || val || '';
-    let opts = `<option value=""></option>`;
+    let opts = `<option value="">Choisir</option>`;
     villes.forEach(c => {
       opts += `<option ${c === courant ? 'selected' : ''}>${escapeAttr(c)}</option>`;
     });
@@ -761,7 +763,7 @@ function renderItineraire() {
   const { locked, blocIndex } = blocsNuits();
 
   const optionsVille = (val) => {
-    let opts = `<option value=""></option>`;
+    let opts = `<option value="">Choisir</option>`;
     villes.forEach(c => {
       opts += `<option ${c === val ? 'selected' : ''}>${escapeAttr(c)}</option>`;
     });
@@ -772,7 +774,7 @@ function renderItineraire() {
   };
 
   const optionsListe = (liste, val) => {
-    let opts = `<option value=""></option>`;
+    let opts = `<option value="">Choisir</option>`;
     liste.forEach(c => {
       opts += `<option ${c === val ? 'selected' : ''}>${escapeAttr(c)}</option>`;
     });
@@ -824,7 +826,7 @@ function renderItineraire() {
       cellNuitsHtml = `<span>${escapeAttr(valeur)}</span>`;
     } else {
       const max = Math.max(0, N - (nuitsReparties - (parseInt(l.nbNuits, 10) || 0)));
-      cellNuitsHtml = `<input type="number" class="num" min="0" max="${max}" step="1" data-itin="${i}" data-champ="nbNuits" value="${escapeAttr(l.nbNuits)}" aria-label="Nombre de nuits jour ${numJour}">`;
+      cellNuitsHtml = `<input type="number" class="num" min="0" max="${max}" step="1" data-itin="${i}" data-champ="nbNuits" placeholder="Nuits" value="${escapeAttr(l.nbNuits)}" aria-label="Nombre de nuits jour ${numJour}">`;
     }
 
     rows += `
@@ -841,12 +843,12 @@ function renderItineraire() {
         <td class="left auto-w">
           <select data-itin="${i}" data-champ="hebergement" aria-label="Type d'hébergement jour ${numJour}">${optionsListe(LISTES.hebergement, l.hebergement)}</select>
         </td>
-        <td class="left wide"><input type="text" data-itin="${i}" data-champ="programme" value="${escapeAttr(l.programme)}" aria-label="Programme jour ${numJour}"></td>
+        <td class="left wide"><input type="text" data-itin="${i}" data-champ="programme" placeholder="Vos idées pour la journée" value="${escapeAttr(l.programme)}" aria-label="Programme jour ${numJour}"></td>
         <td class="left auto-w">
           <select data-itin="${i}" data-champ="transport" aria-label="Transport jour ${numJour}">${optionsListe(LISTES.transport, l.transport)}</select>
         </td>
-        <td><input type="text" data-itin="${i}" data-champ="dureeTransport" placeholder="HH:MM" value="${escapeAttr(l.dureeTransport)}" aria-label="Durée transport jour ${numJour}"></td>
-        <td class="left wide"><input type="text" data-itin="${i}" data-champ="remarques" value="${escapeAttr(l.remarques)}" aria-label="Remarques jour ${numJour}"></td>
+        <td><input type="text" data-itin="${i}" data-champ="dureeTransport" placeholder="02:30" value="${escapeAttr(l.dureeTransport)}" aria-label="Durée transport jour ${numJour}"></td>
+        <td class="left wide"><input type="text" data-itin="${i}" data-champ="remarques" placeholder="Écrivez une remarque utile" value="${escapeAttr(l.remarques)}" aria-label="Remarques jour ${numJour}"></td>
         <td class="${clsRole} auto-w">
           <select data-itin="${i}" data-champ="role" aria-label="Rôle jour ${numJour}">${optionsListe(LISTES.role, l.role)}</select>
         </td>
@@ -864,6 +866,7 @@ function renderItineraire() {
   el.innerHTML = `
     <h2>Votre itinéraire jour par jour</h2>
     <p class="note">Un jour = une ligne. Choisissez vos étapes, vos nuits et les expériences qui vous font envie.</p>
+    ${!villes.length ? '<div class="guide-start"><strong>Avant cet onglet, étape 1 sur 3 :</strong> écrivez d\'abord vos destinations dans l\'onglet Vos territoires. Elles apparaîtront ensuite ici, dans les listes Ville visitée et Nuit à.</div>' : (!state.itineraire.dateArrivee && !state.itineraire.dureeManuelle ? '<div class="guide-start"><strong>Étape 2 sur 3 :</strong> choisissez votre date d\'arrivée ci-dessous, ou écrivez simplement le nombre de jours du voyage. Puis, pour chaque jour, choisissez la ville où vous dormez dans la colonne Nuit à.</div>' : '<div class="guide-start"><strong>Étape 2 sur 3 :</strong> pour chaque jour, choisissez la ville visitée et la ville où vous dormez, puis écrivez vos idées dans la colonne Programme. Quand vos nuits sont réparties, passez à l\'onglet Budget &amp; JR Pass.</div>')}
 
     <div class="params">
       <label>Date d'arrivée
@@ -873,7 +876,7 @@ function renderItineraire() {
         <input type="date" id="date-depart" value="${escapeAttr(state.itineraire.dateDepart)}">
       </label>
       <label>Durée (jours) : si dates vides
-        <input type="number" id="duree-manuelle" min="1" max="${MAX_JOURS}" value="${escapeAttr(state.itineraire.dureeManuelle)}">
+        <input type="number" id="duree-manuelle" placeholder="Par exemple 14" min="1" max="${MAX_JOURS}" value="${escapeAttr(state.itineraire.dureeManuelle)}">
       </label>
       <label>Jours
         <span class="readonly" id="info-jours">${J}</span>
@@ -1019,13 +1022,13 @@ function renderBudget() {
     const idxManuel = p.auto ? null : p.idxManuel;
     rowsA += `
       <tr data-post-row="${i}">
-        <td class="left auto-w"><input type="text" data-post="${i}" data-champ="ville" value="${escapeAttr(p.ville)}" ${p.auto ? 'readonly' : ''} aria-label="Ville ${i + 1}"></td>
-        <td class="left auto-w"><input type="text" data-post="${i}" data-champ="poste" value="${escapeAttr(p.poste)}" ${p.auto ? 'readonly' : ''} aria-label="Poste ${i + 1}"></td>
-        <td><input type="number" class="num" min="0" step="1" data-post="${i}" data-champ="montant" value="${escapeAttr(p.montant)}" aria-label="Budget par jour ${i + 1}"></td>
+        <td class="left auto-w"><input type="text" data-post="${i}" data-champ="ville" placeholder="Écrivez la ville, par exemple Tokyo" value="${escapeAttr(p.ville)}" ${p.auto ? 'readonly' : ''} aria-label="Ville ${i + 1}"></td>
+        <td class="left auto-w"><input type="text" data-post="${i}" data-champ="poste" placeholder="Écrivez le poste, par exemple Repas" value="${escapeAttr(p.poste)}" ${p.auto ? 'readonly' : ''} aria-label="Poste ${i + 1}"></td>
+        <td><input type="number" class="num" min="0" step="1" data-post="${i}" data-champ="montant" placeholder="Montant en euros" value="${escapeAttr(p.montant)}" aria-label="Budget par jour ${i + 1}"></td>
         <td>
           <div class="nb-stepper">
             <button type="button" data-step="${i}" data-dir="-1" aria-label="Diminuer le nombre de jours ${i + 1}">−</button>
-            <input type="number" min="0" step="1" data-post="${i}" data-champ="jours" value="${escapeAttr(p.jours)}" ${p.auto ? 'readonly' : ''} aria-label="Nombre de jours ${i + 1}">
+            <input type="number" min="0" step="1" data-post="${i}" data-champ="jours" placeholder="Jours" value="${escapeAttr(p.jours)}" ${p.auto ? 'readonly' : ''} aria-label="Nombre de jours ${i + 1}">
             <button type="button" data-step="${i}" data-dir="1" aria-label="Augmenter le nombre de jours ${i + 1}">+</button>
           </div>
         </td>
@@ -1047,10 +1050,10 @@ function renderBudget() {
   state.budget.trajets.forEach((t, i) => {
     rowsB += `
       <tr>
-        <td class="left auto-w"><input type="text" data-traj="${i}" data-champ="trajet" value="${escapeAttr(t.trajet)}" aria-label="Trajet ${i + 1}"></td>
-        <td class="left auto-w"><input type="text" data-traj="${i}" data-champ="type" value="${escapeAttr(t.type)}" aria-label="Type de train ${i + 1}"></td>
-        <td><input type="number" class="num" min="1" step="1" data-traj="${i}" data-champ="jour" value="${escapeAttr(t.jour)}" aria-label="Jour du voyage du trajet ${i + 1}"></td>
-        <td><input type="number" class="num" min="0" step="1" data-traj="${i}" data-champ="prixYen" value="${escapeAttr(t.prixYen)}" aria-label="Prix en yens ${i + 1}"></td>
+        <td class="left auto-w"><input type="text" data-traj="${i}" data-champ="trajet" placeholder="Tokyo vers Kyoto" value="${escapeAttr(t.trajet)}" aria-label="Trajet ${i + 1}"></td>
+        <td class="left auto-w"><input type="text" data-traj="${i}" data-champ="type" placeholder="Écrivez le train, par exemple Shinkansen" value="${escapeAttr(t.type)}" aria-label="Type de train ${i + 1}"></td>
+        <td><input type="number" class="num" min="1" step="1" data-traj="${i}" data-champ="jour" placeholder="Jour" value="${escapeAttr(t.jour)}" aria-label="Jour du voyage du trajet ${i + 1}"></td>
+        <td><input type="number" class="num" min="0" step="1" data-traj="${i}" data-champ="prixYen" placeholder="Prix en yens" value="${escapeAttr(t.prixYen)}" aria-label="Prix en yens ${i + 1}"></td>
         <td>${formatEuros(prixTrajetEuros(t))}</td>
         <td><input type="checkbox" data-traj="${i}" data-champ="couvert" ${t.couvert !== false ? 'checked' : ''} aria-label="Trajet couvert par le JR Pass ${i + 1}"></td>
       </tr>
@@ -1075,10 +1078,11 @@ function renderBudget() {
   el.innerHTML = `
     <h2>Budget &amp; JR Pass</h2>
     <p class="note">Budget du séjour et comparatif JR Pass contre billets à l'unité. Les postes sont ramenés par personne, les trajets se saisissent en yens.</p>
+    <div class="guide-start"><strong>Étape 3 sur 3 :</strong> écrivez un montant en euros dans chaque case jaune du tableau A. Puis, dans le tableau B, écrivez vos grands trajets en train avec leur prix en yens : l'outil vous dira si le JR Pass vaut le coup pour votre voyage.</div>
 
     <div class="params">
       <label>Taux indicatif fin 2026, vérifié le 29 décembre 2026, modifiable (¥ pour 1 €)
-        <input type="number" id="taux-yen" min="1" step="1" value="${escapeAttr(state.budget.taux)}">
+        <input type="number" id="taux-yen" placeholder="Yens pour 1 euro" min="1" step="1" value="${escapeAttr(state.budget.taux)}">
       </label>
     </div>
     <p class="note">Tarifs JR Pass vérifiés le 29 décembre 2026 : site officiel JAPAN RAIL PASS 50 000 ¥, 80 000 ¥ et 100 000 ¥ ; agences à l'étranger 53 000 ¥, 84 000 ¥ et 105 000 ¥. Choisissez votre canal d'achat ci-dessous, le site officiel est sélectionné par défaut.</p>
@@ -1113,7 +1117,7 @@ function renderBudget() {
 
     <div class="add-poste-panel" id="add-poste-panel">
       <label>Ville
-        <input type="text" id="new-poste-region" placeholder="ex. Tokyo" list="liste-regions">
+        <input type="text" id="new-poste-region" placeholder="Écrivez la ville, par exemple Tokyo" list="liste-regions">
       </label>
       <datalist id="liste-regions">
         ${postes.map(p => `<option>${escapeAttr(p.ville)}</option>`).join('')}
@@ -1124,10 +1128,10 @@ function renderBudget() {
         </select>
       </label>
       <label>Budget / jour (€)
-        <input type="number" id="new-poste-montant" min="0" step="1" value="">
+        <input type="number" id="new-poste-montant" placeholder="Montant en euros par jour" min="0" step="1" value="">
       </label>
       <label>Nombre de jours
-        <input type="number" id="new-poste-jours" min="0" step="1" value="1">
+        <input type="number" id="new-poste-jours" placeholder="Nombre de jours" min="0" step="1" value="1">
       </label>
       <label>Base
         <select id="new-poste-base"><option>par personne</option><option>pour deux</option></select>
@@ -1212,10 +1216,10 @@ function renderBudget() {
         </select>
       </label>
       <label>Jour d'activation du pass
-        <input type="number" id="jour-activation-pass" min="1" step="1" value="${escapeAttr(state.budget.jourActivationPass)}">
+        <input type="number" id="jour-activation-pass" placeholder="Par exemple 1" min="1" step="1" value="${escapeAttr(state.budget.jourActivationPass)}">
       </label>
       <label>Nombre de voyageurs
-        <input type="number" id="nombre-personnes" min="1" step="1" value="${escapeAttr(state.budget.nombrePersonnes)}">
+        <input type="number" id="nombre-personnes" placeholder="Par exemple 2" min="1" step="1" value="${escapeAttr(state.budget.nombrePersonnes)}">
       </label>
       <label>Prix du JR Pass choisi, par personne
         <span class="readonly">${formatEuros(passPrix)}</span>
@@ -1389,6 +1393,7 @@ function renderExemple() {
     <div style="text-align:center;">
       <span class="badge-exemple">EXEMPLE DU GUIDE : ITINÉRAIRE 2, TOKYO, HAKONE ET KANSAI, 14 JOURS</span>
     </div>
+    <div class="guide-start"><strong>Exemple en lecture seule :</strong> regardez comment les territoires, les journées et les trajets s'enchaînent, puis remplissez vos propres cases jaunes dans les trois onglets précédents, dans l'ordre.</div>
     <p class="note">Déroulé des slides 67 à 71 du guide : Tokyo 4 nuits, Hakone 2 nuits, Kyoto 7 nuits, soit 13 nuits. Nara et Osaka en excursions depuis Kyoto, départ de l'aéroport du Kansai. Lecture seule.</p>
     <div class="card">
       <h3>Vos territoires, exemple</h3>
@@ -1511,7 +1516,7 @@ function csvEscape(v) {
 
 function exporterCSVDestinations() {
   const lignes = [['Destination envisagée', 'Priorité', 'Durée envisagée (jours)', 'Décision']];
-  state.destinations.forEach(d => {
+  state.destinations.filter(d => (d.nom || '').trim()).forEach(d => {
     lignes.push([d.nom, d.priorite, d.duree, d.decision]);
   });
   telecharger('destinations.csv', lignes.map(l => l.map(csvEscape).join(';')).join('\n'), 'text/csv;charset=utf-8');
@@ -1570,7 +1575,7 @@ function exporterXLSX() {
   const taux = parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT;
 
   const destData = [['Destination envisagée', 'Priorité', 'Durée envisagée (jours)', 'Décision']];
-  state.destinations.forEach(d => {
+  state.destinations.filter(d => (d.nom || '').trim()).forEach(d => {
     destData.push([d.nom || '', d.priorite || '', d.duree === '' ? '' : d.duree, d.decision || '']);
   });
   const wsDest = XLSX.utils.aoa_to_sheet(destData);

@@ -557,7 +557,7 @@ function renderAide() {
   const el = $('#tab-aide');
   el.innerHTML = `
     <h2>Mode d'emploi</h2>
-    <div class="guide-start"><strong>Vous commencez ici :</strong> allez dans l'onglet <strong>Vos territoires</strong> et écrivez une première destination dans la case jaune, par exemple Kyoto. Les cases jaunes sont les cases à remplir, les cases grises en pointillés sont calculées pour vous.</div>
+    <div class="guide-start guide-depart"><strong>Vous commencez ici :</strong> allez dans l'onglet <strong>Vos territoires</strong> et écrivez une première destination dans la case jaune, par exemple Kyoto. Les cases encadrées sont à remplir, la case jaune indique par où commencer, les cases grises en pointillés sont calculées pour vous.</div>
 
     <div class="card">
       <h3>À quoi sert cet outil</h3>
@@ -639,6 +639,7 @@ function alertesRoles() {
 
 function renderDestinations() {
   const el = $('#tab-destinations');
+  const aucuneDestination = !state.destinations.some(d => (d.nom || '').trim());
   let rows = '';
   state.destinations.forEach((d, i) => {
     const clsDecision = d.decision === 'Conserver' ? 'c-green'
@@ -646,7 +647,7 @@ function renderDestinations() {
       : d.decision === 'Réduire' ? 'c-yellow' : '';
     rows += `
       <tr>
-        <td class="left auto-w"><input type="text" data-dest="${i}" data-champ="nom" value="${escapeAttr(d.nom)}" placeholder="Écrivez une destination, par exemple Kyoto" list="suggestions-territoires" aria-label="Destination ${i + 1}"></td>
+        <td class="left auto-w"><input type="text" class="${aucuneDestination && i === 0 ? 'point-depart' : ''}" data-dest="${i}" data-champ="nom" value="${escapeAttr(d.nom)}" placeholder="Écrivez une destination, par exemple Kyoto" list="suggestions-territoires" aria-label="Destination ${i + 1}"></td>
         <td>
           <select data-dest="${i}" data-champ="priorite" aria-label="Priorité ${i + 1}">
             ${LISTES.priorite.map(p => `<option ${p === d.priorite ? 'selected' : ''}>${p}</option>`).join('')}
@@ -668,7 +669,7 @@ function renderDestinations() {
     <p class="note">Listez vos envies, classez vos priorités, puis choisissez avant de construire votre itinéraire.
     Les destinations conservées, à décider ou à réduire alimentent les listes « Ville visitée » et « Nuit à ». Celles en décision Retirer en sont exclues. Suggestions du guide, saisie libre conservée.</p>
     <datalist id="suggestions-territoires">${SUGGESTIONS_TERRITOIRES.map(x => `<option value="${escapeAttr(x)}"></option>`).join('')}</datalist>
-    ${state.destinations.some(d => (d.nom || '').trim()) ? '' : (state.destinations.length ? '<div class="guide-start"><strong>Commencez ici, étape 1 sur 3 :</strong> écrivez une destination dans la première case jaune, par exemple Kyoto, puis indiquez combien de jours vous voulez y passer. Ajoutez ensuite vos autres envies, une ligne par destination.</div>' : '<div class="guide-start"><strong>Commencez ici, étape 1 sur 3 :</strong> cliquez sur le bouton Ajouter une destination ci-dessous, puis écrivez votre première destination dans la case jaune, par exemple Kyoto.</div>')}
+    ${state.destinations.some(d => (d.nom || '').trim()) ? '' : (state.destinations.length ? '<div class="guide-start guide-depart"><strong>Commencez ici, étape 1 sur 3 :</strong> écrivez une destination dans la première case jaune, par exemple Kyoto, puis indiquez combien de jours vous voulez y passer. Ajoutez ensuite vos autres envies, une ligne par destination.</div>' : '<div class="guide-start guide-depart"><strong>Commencez ici, étape 1 sur 3 :</strong> cliquez sur le bouton Ajouter une destination ci-dessous, puis écrivez votre première destination dans la case jaune, par exemple Kyoto.</div>')}
     ${resumeDureesHtml()}
 
     <div class="table-wrap">
@@ -701,6 +702,7 @@ function renderDestinations() {
       sauvegarder();
 
       if (champ === 'nom') {
+        e.target.classList.toggle('point-depart', !val.trim() && !state.destinations.some((d, j) => j !== i && (d.nom || '').trim()));
         majMenusItineraire();
       } else {
         renderDestinations();
@@ -866,11 +868,11 @@ function renderItineraire() {
   el.innerHTML = `
     <h2>Votre itinéraire jour par jour</h2>
     <p class="note">Un jour = une ligne. Choisissez vos étapes, vos nuits et les expériences qui vous font envie.</p>
-    ${!villes.length ? '<div class="guide-start"><strong>Avant cet onglet, étape 1 sur 3 :</strong> écrivez d\'abord vos destinations dans l\'onglet Vos territoires. Elles apparaîtront ensuite ici, dans les listes Ville visitée et Nuit à.</div>' : (!state.itineraire.dateArrivee && !state.itineraire.dureeManuelle ? '<div class="guide-start"><strong>Étape 2 sur 3 :</strong> choisissez votre date d\'arrivée ci-dessous, ou écrivez simplement le nombre de jours du voyage. Puis, pour chaque jour, choisissez la ville où vous dormez dans la colonne Nuit à.</div>' : '<div class="guide-start"><strong>Étape 2 sur 3 :</strong> pour chaque jour, choisissez la ville visitée et la ville où vous dormez, puis écrivez vos idées dans la colonne Programme. Quand vos nuits sont réparties, passez à l\'onglet Budget &amp; JR Pass.</div>')}
+    ${!villes.length ? '<div class="guide-start guide-depart"><strong>Avant cet onglet, étape 1 sur 3 :</strong> écrivez d\'abord vos destinations dans l\'onglet Vos territoires. Elles apparaîtront ensuite ici, dans les listes Ville visitée et Nuit à.</div>' : (!state.itineraire.dateArrivee && !state.itineraire.dureeManuelle ? '<div class="guide-start guide-depart"><strong>Étape 2 sur 3 :</strong> choisissez votre date d\'arrivée dans la case jaune ci-dessous, ou écrivez simplement le nombre de jours du voyage dans la case encadrée voisine. Puis, pour chaque jour, choisissez la ville où vous dormez dans la colonne Nuit à.</div>' : '<div class="guide-start"><strong>Étape 2 sur 3 :</strong> pour chaque jour, choisissez la ville visitée et la ville où vous dormez, puis écrivez vos idées dans la colonne Programme. Quand vos nuits sont réparties, passez à l\'onglet Budget &amp; JR Pass.</div>')}
 
     <div class="params">
       <label>Date d'arrivée
-        <input type="date" id="date-arrivee" value="${escapeAttr(state.itineraire.dateArrivee)}">
+        <input type="date" id="date-arrivee" class="${villes.length && !state.itineraire.dateArrivee && !state.itineraire.dureeManuelle ? 'point-depart' : ''}" value="${escapeAttr(state.itineraire.dateArrivee)}">
       </label>
       <label>Date de départ
         <input type="date" id="date-depart" value="${escapeAttr(state.itineraire.dateDepart)}">
@@ -1016,6 +1018,8 @@ function renderBudget() {
   const taux = parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT;
   const postes = postesBudgetComplets();
 
+  const budgetVide = postes.every(p => !(parseFloat(p.montant) > 0))
+    && state.budget.trajets.every(t => !(t.trajet || '').trim() && !(parseFloat(t.prixYen) > 0));
   let rowsA = '';
   postes.forEach((p, i) => {
     const sousTotal = montantParPersonne(p);
@@ -1024,7 +1028,7 @@ function renderBudget() {
       <tr data-post-row="${i}">
         <td class="left auto-w"><input type="text" data-post="${i}" data-champ="ville" placeholder="Écrivez la ville, par exemple Tokyo" value="${escapeAttr(p.ville)}" ${p.auto ? 'readonly' : ''} aria-label="Ville ${i + 1}"></td>
         <td class="left auto-w"><input type="text" data-post="${i}" data-champ="poste" placeholder="Écrivez le poste, par exemple Repas" value="${escapeAttr(p.poste)}" ${p.auto ? 'readonly' : ''} aria-label="Poste ${i + 1}"></td>
-        <td><input type="number" class="num" min="0" step="1" data-post="${i}" data-champ="montant" placeholder="Montant en euros" value="${escapeAttr(p.montant)}" aria-label="Budget par jour ${i + 1}"></td>
+        <td><input type="number" class="num ${budgetVide && i === 0 ? 'point-depart' : ''}" min="0" step="1" data-post="${i}" data-champ="montant" placeholder="Montant en euros" value="${escapeAttr(p.montant)}" aria-label="Budget par jour ${i + 1}"></td>
         <td>
           <div class="nb-stepper">
             <button type="button" data-step="${i}" data-dir="-1" aria-label="Diminuer le nombre de jours ${i + 1}">−</button>
@@ -1078,7 +1082,7 @@ function renderBudget() {
   el.innerHTML = `
     <h2>Budget &amp; JR Pass</h2>
     <p class="note">Budget du séjour et comparatif JR Pass contre billets à l'unité. Les postes sont ramenés par personne, les trajets se saisissent en yens.</p>
-    <div class="guide-start"><strong>Étape 3 sur 3 :</strong> écrivez un montant en euros dans chaque case jaune du tableau A. Puis, dans le tableau B, écrivez vos grands trajets en train avec leur prix en yens : l'outil vous dira si le JR Pass vaut le coup pour votre voyage.</div>
+    <div class="guide-start ${budgetVide ? 'guide-depart' : '' }"><strong>Étape 3 sur 3 :</strong> ${budgetVide ? 'commencez par la case jaune, puis écrivez' : 'écrivez'} vos montants en euros dans les cases encadrées du tableau A. Puis, dans le tableau B, écrivez vos grands trajets en train avec leur prix en yens : l'outil vous dira si le JR Pass vaut le coup pour votre voyage.</div>
 
     <div class="params">
       <label>Taux indicatif fin 2026, vérifié le 29 décembre 2026, modifiable (¥ pour 1 €)
@@ -1117,7 +1121,7 @@ function renderBudget() {
 
     <div class="add-poste-panel" id="add-poste-panel">
       <label>Ville
-        <input type="text" id="new-poste-region" placeholder="Écrivez la ville, par exemple Tokyo" list="liste-regions">
+        <input type="text" id="new-poste-region" class="${budgetVide && postes.length === 0 ? 'point-depart' : ''}" placeholder="Écrivez la ville, par exemple Tokyo" list="liste-regions">
       </label>
       <datalist id="liste-regions">
         ${postes.map(p => `<option>${escapeAttr(p.ville)}</option>`).join('')}
@@ -1393,7 +1397,7 @@ function renderExemple() {
     <div style="text-align:center;">
       <span class="badge-exemple">EXEMPLE DU GUIDE : ITINÉRAIRE 2, TOKYO, HAKONE ET KANSAI, 14 JOURS</span>
     </div>
-    <div class="guide-start"><strong>Exemple en lecture seule :</strong> regardez comment les territoires, les journées et les trajets s'enchaînent, puis remplissez vos propres cases jaunes dans les trois onglets précédents, dans l'ordre.</div>
+    <div class="guide-start"><strong>Exemple en lecture seule :</strong> regardez comment les territoires, les journées et les trajets s'enchaînent, puis remplissez vos propres cases encadrées dans les trois onglets précédents, en commençant par la case jaune de chaque étape, dans l'ordre.</div>
     <p class="note">Déroulé des slides 67 à 71 du guide : Tokyo 4 nuits, Hakone 2 nuits, Kyoto 7 nuits, soit 13 nuits. Nara et Osaka en excursions depuis Kyoto, départ de l'aéroport du Kansai. Lecture seule.</p>
     <div class="card">
       <h3>Vos territoires, exemple</h3>

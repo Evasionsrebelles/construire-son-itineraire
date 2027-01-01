@@ -1,5 +1,5 @@
 /* ============================================================================
-   CONSTRUIRE SON ITINÉRAIRE — Application web statique
+   CONSTRUIRE SON ITINÉRAIRE : Application web statique
    Modules : state, calculs, rendu, persistance, export
    ============================================================================ */
 
@@ -15,57 +15,29 @@ const MAX_TRAJETS = 20;
 const LISTES = {
   priorite: ['Indispensable', 'Souhaitée', 'Optionnelle'],
   decision: ['Conserver', 'À décider', 'Réduire', 'Retirer'],
-  transport: ['Train', 'Shinkansen', 'Bus', 'Avion', 'Métro', 'Voiture'],
+  transport: ['Train', 'Shinkansen', 'Romancecar', 'Hakone Tozan', 'Funiculaire', 'Téléphérique', 'Croisière', 'Haruka', 'Thunderbird', 'Azusa', 'Bus', 'Avion', 'Métro', 'Voiture'],
   role: ['Base', 'Étape', 'Excursion'],
-  bagages: ['Coin locker', 'Takuhaibin', 'Rien de particulier'],
-  hebergement: ['Ryokan', 'Hôtel', 'Auberge', 'Autre'],
+  bagages: ['Coin locker', 'Takuhaibin', 'Hands-free aéroport', 'Rien de particulier'],
+  hebergement: ['Ryokan', "Hôtel d'affaires", 'Hôtel', 'Auberge', 'Autre'],
   postesBudget: ['Hébergement', 'Nourriture', 'Transports locaux', 'Activités / visites', 'Shopping / divers', 'Autre']
 };
 
 const TARIFS_PASS_YEN = {
-  '7 jours': 53000,
-  '14 jours': 84000,
-  '21 jours': 105000
+  officiel: { '7 jours': 50000, '14 jours': 80000, '21 jours': 100000 },
+  agences: { '7 jours': 53000, '14 jours': 84000, '21 jours': 105000 }
 };
+const SUGGESTIONS_TERRITOIRES = ['Kantō', 'Tokyo', 'Kamakura', 'Nikkō', 'Hakone', 'Kansai', 'Kyoto', 'Osaka', 'Nara', 'Alpes japonaises', 'Matsumoto', 'Takayama', 'Kanazawa', 'Shirakawa-gō', 'Hiroshima', 'Miyajima (Itsukushima)', 'Shikoku', 'Kyūshū', 'Hokkaidō'];
 
-const ANCIENS_POSTES_PREDEFINIS = [
-  { region: 'Kantō (Tokyo)', poste: 'Hébergement', montant: 140, base: 'nuits' },
-  { region: 'Kantō (Tokyo)', poste: 'Nourriture', montant: 35, base: 'jours' },
-  { region: 'Kantō (Tokyo)', poste: 'Transports locaux', montant: 10, base: 'jours' },
-  { region: 'Kantō (Tokyo)', poste: 'Activités / visites', montant: 15, base: 'jours' },
-  { region: 'Kantō (Tokyo)', poste: 'Shopping / divers', montant: 15, base: 'jours' },
-  { region: 'Kyoto', poste: 'Hébergement', montant: 140, base: 'nuits' },
-  { region: 'Kyoto', poste: 'Nourriture', montant: 35, base: 'jours' },
-  { region: 'Kyoto', poste: 'Transports locaux', montant: 10, base: 'jours' },
-  { region: 'Kyoto', poste: 'Activités / visites', montant: 15, base: 'jours' },
-  { region: 'Kyoto', poste: 'Shopping / divers', montant: 15, base: 'jours' },
-  { region: 'Osaka', poste: 'Hébergement', montant: 105, base: 'nuits' },
-  { region: 'Osaka', poste: 'Nourriture', montant: 35, base: 'jours' },
-  { region: 'Osaka', poste: 'Transports locaux', montant: 10, base: 'jours' },
-  { region: 'Osaka', poste: 'Activités / visites', montant: 15, base: 'jours' },
-  { region: 'Osaka', poste: 'Shopping / divers', montant: 15, base: 'jours' },
-  { region: 'Ouest (Hiroshima)', poste: 'Hébergement', montant: 85, base: 'nuits' },
-  { region: 'Ouest (Hiroshima)', poste: 'Nourriture', montant: 30, base: 'jours' },
-  { region: 'Ouest (Hiroshima)', poste: 'Transports locaux', montant: 10, base: 'jours' },
-  { region: 'Ouest (Hiroshima)', poste: 'Activités / visites', montant: 15, base: 'jours' },
-  { region: 'Ouest (Hiroshima)', poste: 'Shopping / divers', montant: 10, base: 'jours' }
-];
 
 /* ----------------------------- ÉTAT GLOBAL ------------------------------- */
 
 function etatInitial() {
   return {
     ongletActif: 'aide',
-    destinations: [
-      { nom: 'Tokyo',  priorite: 'Indispensable', duree: 2, decision: 'Conserver' },
-      { nom: 'Hakone', priorite: 'Souhaitée',     duree: 1, decision: 'À décider' },
-      { nom: 'Nikko',  priorite: 'Optionnelle',   duree: 1, decision: 'Retirer' },
-      { nom: 'Kyoto',  priorite: 'Indispensable', duree: 5, decision: 'Conserver' },
-      { nom: 'Osaka',  priorite: 'Souhaitée',     duree: 2, decision: 'À décider' }
-    ],
+    destinations: [],
     itineraire: {
-      dateArrivee: '2027-04-04',
-      dateDepart: '2027-04-23',
+      dateArrivee: '',
+      dateDepart: '',
       dureeManuelle: '',
       lignes: []
     },
@@ -73,11 +45,9 @@ function etatInitial() {
       taux: TAUX_YEN_DEFAUT,
       postesManuels: [],
       trajets: [],
-      tarifsPass: {
-        '7 jours': TARIFS_PASS_YEN['7 jours'],
-        '14 jours': TARIFS_PASS_YEN['14 jours'],
-        '21 jours': TARIFS_PASS_YEN['21 jours']
-      },
+      canalPass: 'officiel',
+      jourActivationPass: 1,
+      nombrePersonnes: 2,
       dureePassChoisie: '7 jours',
       montantsAuto: {}
     }
@@ -97,16 +67,41 @@ function creerLignesVides() {
 
 function creerTrajetsVides() {
   const t = [];
-  for (let i = 0; i < MAX_TRAJETS; i++) t.push({ trajet: '', type: '', prix: '' });
+  for (let i = 0; i < MAX_TRAJETS; i++) t.push({ trajet: '', type: '', prixYen: '', jour: '', couvert: true });
   return t;
 }
 
-function estAncienPostePredefini(p) {
-  return ANCIENS_POSTES_PREDEFINIS.some(old =>
-    (old.region === p.region || old.region === p.ville) &&
-    old.poste === p.poste &&
-    Number(old.montant) === Number(p.montant)
-  );
+
+function normaliserTrajets(trajets) {
+  const base = creerTrajetsVides();
+  if (!Array.isArray(trajets)) return base;
+  return base.map((vide, i) => {
+    const t = trajets[i] || {};
+    let prixYen = t.prixYen;
+    if ((prixYen === undefined || prixYen === '') && t.prix !== undefined && t.prix !== '') {
+      const taux = parseFloat(state && state.budget && state.budget.taux) || TAUX_YEN_DEFAUT;
+      prixYen = Math.round(parseFloat(t.prix) * taux);
+    }
+    return { trajet: t.trajet || '', type: t.type || '', prixYen: prixYen === undefined ? '' : prixYen,
+      jour: t.jour === undefined ? '' : t.jour, couvert: t.couvert !== false };
+  });
+}
+function normaliserBudget(b) {
+  b = b && typeof b === 'object' ? b : {};
+  if (!Array.isArray(b.postesManuels)) b.postesManuels = [];
+  b.postesManuels = b.postesManuels.map(x => ({ ville: x.ville || x.region || '', poste: x.poste || '',
+    montant: x.montant === '' || x.montant === undefined ? 0 : Number(x.montant),
+    jours: x.jours === '' || x.jours === undefined ? 1 : Number(x.jours),
+    base: x.base === 'pour deux' ? 'pour deux' : 'par personne' }));
+  if (!b.montantsAuto || typeof b.montantsAuto !== 'object') b.montantsAuto = {};
+  b.trajets = normaliserTrajets(b.trajets);
+  delete b.tarifsPass; delete b.postes;
+  if (!['officiel', 'agences'].includes(b.canalPass)) b.canalPass = 'officiel';
+  b.jourActivationPass = parseInt(b.jourActivationPass, 10) > 0 ? parseInt(b.jourActivationPass, 10) : 1;
+  b.nombrePersonnes = parseInt(b.nombrePersonnes, 10) > 0 ? parseInt(b.nombrePersonnes, 10) : 2;
+  if (!b.dureePassChoisie) b.dureePassChoisie = '7 jours';
+  if (b.taux === undefined || b.taux === '' || isNaN(parseFloat(b.taux)) || parseFloat(b.taux) <= 0) b.taux = TAUX_YEN_DEFAUT;
+  return b;
 }
 
 let state = null;
@@ -142,7 +137,6 @@ function chargerEtat() {
         b.postesManuels = [];
         if (Array.isArray(b.postes)) {
           b.postes.forEach(p => {
-            if (estAncienPostePredefini(p)) return;
             b.postesManuels.push({
               ville: p.region || p.ville || '',
               poste: p.poste || '',
@@ -155,15 +149,13 @@ function chargerEtat() {
       delete b.postes;
       if (!b.montantsAuto || typeof b.montantsAuto !== 'object') b.montantsAuto = {};
       if (!b.trajets || b.trajets.length !== MAX_TRAJETS) b.trajets = creerTrajetsVides();
-      const tp = b.tarifsPass || {};
-      b.tarifsPass = {
-        '7 jours': tp['7 jours'] === '' || tp['7 jours'] === undefined ? TARIFS_PASS_YEN['7 jours'] : tp['7 jours'],
-        '14 jours': tp['14 jours'] === '' || tp['14 jours'] === undefined ? TARIFS_PASS_YEN['14 jours'] : tp['14 jours'],
-        '21 jours': tp['21 jours'] === '' || tp['21 jours'] === undefined ? TARIFS_PASS_YEN['21 jours'] : tp['21 jours']
-      };
+      delete b.tarifsPass;
+      if (!['officiel', 'agences'].includes(b.canalPass)) b.canalPass = 'officiel';
+      b.jourActivationPass = parseInt(b.jourActivationPass, 10) > 0 ? parseInt(b.jourActivationPass, 10) : 1;
+      b.nombrePersonnes = parseInt(b.nombrePersonnes, 10) > 0 ? parseInt(b.nombrePersonnes, 10) : 2;
       if (!b.dureePassChoisie) b.dureePassChoisie = '7 jours';
       if (b.taux === undefined || b.taux === '' || isNaN(parseFloat(b.taux))) b.taux = TAUX_YEN_DEFAUT;
-      state.budget = b;
+      state.budget = normaliserBudget(b);
     } else {
       state = etatInitial();
       state.itineraire.lignes = creerLignesVides();
@@ -210,15 +202,24 @@ function formatDateCourt(iso) {
   return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(dt);
 }
 
-function joursCalendaires() {
+function joursDemandes() {
   const arr = parseDate(state.itineraire.dateArrivee);
   const dep = parseDate(state.itineraire.dateDepart);
-  if (arr && dep) {
-    const diff = Math.round((dep - arr) / 86400000) + 1;
-    return diff > 0 ? diff : 0;
-  }
+  if (arr && dep) return Math.round((dep - arr) / 86400000) + 1;
   const manuel = parseInt(state.itineraire.dureeManuelle, 10);
   return manuel > 0 ? manuel : 0;
+}
+function messageDates() {
+  const arr = parseDate(state.itineraire.dateArrivee);
+  const dep = parseDate(state.itineraire.dateDepart);
+  if (arr && dep && dep < arr) return 'Dates inversées : la date de départ est avant la date d\'arrivée. Corrigez les dates pour afficher l\'itinéraire.';
+  const j = joursDemandes();
+  if (j > MAX_JOURS) return 'Voyage de ' + j + ' jours : cet outil affiche au maximum ' + MAX_JOURS + ' jours. Les ' + MAX_JOURS + ' premiers jours sont affichés, sans perte des données saisies.';
+  return '';
+}
+function joursCalendaires() {
+  const j = joursDemandes();
+  return j > 0 ? Math.min(j, MAX_JOURS) : 0;
 }
 
 function nuitsCalendaires() {
@@ -408,6 +409,7 @@ function propagerToutesLesVilles() {
 
 function destinationsSaisies() {
   return state.destinations
+    .filter(d => d.decision !== 'Retirer')
     .map(d => (d.nom || '').trim())
     .filter(n => n !== '')
     .filter((n, i, arr) => arr.indexOf(n) === i);
@@ -439,7 +441,7 @@ function postesAutoDepuisItineraire() {
   const map = nuitsParVille();
   const postes = [];
   map.forEach((nuits, ville) => {
-    postes.push({ ville, poste: 'Hébergement', jours: nuits, auto: true });
+    postes.push({ ville, poste: 'Hébergement', jours: nuits, auto: true, base: 'pour deux' });
   });
   return postes;
 }
@@ -454,6 +456,7 @@ function postesBudgetComplets() {
       jours: p.jours,
       montant: montant === undefined || montant === '' || isNaN(parseFloat(montant)) ? 0 : Number(montant),
       auto: true,
+      base: 'pour deux',
       cle
     };
   });
@@ -464,36 +467,59 @@ function postesBudgetComplets() {
     jours: p.jours === '' || p.jours === undefined || isNaN(parseFloat(p.jours)) ? 1 : Number(p.jours),
     montant: p.montant === '' || p.montant === undefined || isNaN(parseFloat(p.montant)) ? 0 : Number(p.montant),
     auto: false,
+    base: p.base === 'pour deux' ? 'pour deux' : 'par personne',
     idxManuel: i
   }));
 
   return autos.concat(manuels);
 }
 
+function montantParPersonne(p) {
+  const total = (parseFloat(p.montant) || 0) * (parseFloat(p.jours) || 0);
+  return p.base === 'pour deux' ? total / 2 : total;
+}
 function totalBudgetQuotidien() {
-  let total = 0;
-  postesBudgetComplets().forEach(p => {
-    if (isNaN(p.montant) || isNaN(p.jours)) return;
-    total += p.montant * p.jours;
-  });
-  return total;
+  return postesBudgetComplets().reduce((acc, p) => acc + montantParPersonne(p), 0);
 }
-
-function totalTrajets() {
-  return state.budget.trajets.reduce((acc, t) => {
-    const p = parseFloat(t.prix);
-    return acc + (isNaN(p) ? 0 : p);
-  }, 0);
+function coutParJourParPersonne() {
+  const j = joursCalendaires();
+  return j > 0 ? totalBudgetQuotidien() / j : 0;
 }
-
-function prixPassChoisi() {
-  const duree = state.budget.dureePassChoisie;
-  const brut = state.budget.tarifsPass[duree];
-  if (brut === '' || brut === null || brut === undefined) return null;
-  const n = parseFloat(brut);
-  if (isNaN(n)) return null;
+function prixTrajetEuros(t) {
+  const yen = parseFloat(t.prixYen);
   const taux = parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT;
-  return n / taux;
+  return isNaN(yen) ? 0 : yen / taux;
+}
+function totalTrajets() {
+  return state.budget.trajets.reduce((acc, t) => acc + prixTrajetEuros(t), 0);
+}
+function dureePassJours() { return parseInt(state.budget.dureePassChoisie, 10) || 7; }
+function trajetsDansFenetre() {
+  const debut = parseInt(state.budget.jourActivationPass, 10) || 1;
+  const fin = debut + dureePassJours() - 1;
+  return state.budget.trajets.filter(t => {
+    const jour = parseInt(t.jour, 10);
+    return t.couvert !== false && jour >= debut && jour <= fin;
+  });
+}
+function totalTrajetsDansFenetre() {
+  return trajetsDansFenetre().reduce((acc, t) => acc + prixTrajetEuros(t), 0);
+}
+function prixPassYen() {
+  return TARIFS_PASS_YEN[state.budget.canalPass || 'officiel'][state.budget.dureePassChoisie];
+}
+function prixPassChoisi() {
+  const taux = parseFloat(state.budget.taux) || TAUX_YEN_DEFAUT;
+  return prixPassYen() / taux;
+}
+function verdictPass() {
+  const billets = totalTrajets();
+  const dansFenetre = totalTrajetsDansFenetre();
+  const pass = prixPassChoisi();
+  const totalAvecPass = pass + (billets - dansFenetre);
+  const ecart = billets - totalAvecPass;
+  return { billets, dansFenetre, pass, totalAvecPass, ecart,
+    statut: Math.abs(ecart) < 0.005 ? 'egalite' : (ecart > 0 ? 'pass' : 'billets') };
 }
 
 /* ----------------------------- RENDU ------------------------------------- */
@@ -533,7 +559,7 @@ function renderAide() {
     <h2>Mode d'emploi</h2>
 
     <div class="card">
-      <h3>À quoi sert ce classeur</h3>
+      <h3>À quoi sert cet outil</h3>
       <p>Un outil de lucidité : il vous aide à voir clair sur vos <strong>jours</strong>,
       vos <strong>nuits</strong> et vos <strong>euros</strong>. Ce n'est pas un planificateur
       automatique : c'est vous qui décidez, l'outil se contente de rendre les conséquences visibles.</p>
@@ -542,9 +568,9 @@ function renderAide() {
     <div class="card">
       <h3>Dans quel ordre remplir</h3>
       <ol>
-        <li><strong>Mes destinations</strong> — listez vos envies, classez vos priorités, décidez.</li>
-        <li><strong>Mon itinéraire</strong> — un jour = une ligne. Choisissez vos étapes, vos nuits, vos expériences.</li>
-        <li><strong>Budget &amp; JR Pass</strong> — le tableau A se pré-remplit tout seul à partir de vos nuits ; saisissez vos montants.</li>
+        <li><strong>Vos territoires</strong> : listez vos envies, classez vos priorités, décidez.</li>
+        <li><strong>Votre itinéraire jour par jour</strong> : un jour = une ligne. Choisissez vos étapes, vos nuits, vos expériences.</li>
+        <li><strong>Budget &amp; JR Pass</strong> : le tableau A se pré-remplit tout seul à partir de vos nuits ; saisissez vos montants.</li>
       </ol>
     </div>
 
@@ -571,13 +597,44 @@ function renderAide() {
 
     <div class="card">
       <h3>Un exemple est disponible</h3>
-      <p>Ouvrez l'onglet <strong>Exemple</strong> pour voir un itinéraire fictif complet et comprendre
-      comment les calculs s'enchaînent. C'est en lecture seule : à ne pas recopier.</p>
+      <p>Ouvrez l'onglet <strong>Exemple</strong> pour voir l'itinéraire de 14 jours du guide, Tokyo, Hakone et Kansai, et comprendre comment les calculs s'enchaînent. C'est en lecture seule.</p>
     </div>
   `;
 }
 
-/* ---------- MES DESTINATIONS ---------- */
+/* ---------- VOS TERRITOIRES ---------- */
+
+function resumeDureesHtml() {
+  const somme = (filtre) => state.destinations.filter(filtre).reduce((a, d) => a + (parseFloat(d.duree) || 0), 0);
+  const conservees = somme(d => d.decision === 'Conserver');
+  const nonRetirees = somme(d => d.decision !== 'Retirer');
+  const j = joursCalendaires();
+  const activite = joursActiviteReels();
+  const ecart = j ? nonRetirees - j : 0;
+  const verdict = !j ? 'Renseignez vos dates ou votre durée dans l\'itinéraire pour comparer.'
+    : ecart > 0 ? 'Attention : ' + ecart + ' jour(s) de trop par rapport au voyage.'
+    : ecart < 0 ? 'Il reste ' + Math.abs(ecart) + ' jour(s) non affecté(s).'
+    : 'La somme correspond aux jours calendaires du voyage.';
+  return `<div class="comparatif ${j && ecart > 0 ? 'red' : 'neutral'}">Durées conservées : ${conservees} jour(s) · Durées non retirées : ${nonRetirees} jour(s) · Voyage : ${j} jour(s) calendaires, ${activite.toLocaleString('fr-FR')} jour(s) d'activité réels. ${verdict}</div>`;
+}
+function alertesRoles() {
+  const J = joursCalendaires(); const alertes = []; const nuits = nuitsParVille();
+  const rolesParVille = {};
+  for (let i = 0; i < J; i++) {
+    const l = state.itineraire.lignes[i];
+    if (l.role === 'Excursion' && i > 0 && l.nuitA && state.itineraire.lignes[i - 1].nuitA && l.nuitA !== state.itineraire.lignes[i - 1].nuitA) {
+      alertes.push('Jour ' + (i + 1) + ' : excursion avec changement de nuit, contraire à la définition du guide.');
+    }
+    const ville = (l.nuitA || '').trim();
+    if (ville && l.role) { rolesParVille[ville] = rolesParVille[ville] || new Set(); rolesParVille[ville].add(l.role); }
+  }
+  Object.keys(rolesParVille).forEach(ville => {
+    const n = nuits.get(ville) || 0;
+    if (rolesParVille[ville].has('Base') && n > 0 && n < 2) alertes.push(ville + ' : base de ' + n + ' nuit seulement, le guide prévoit plusieurs nuits pour une base.');
+    if (rolesParVille[ville].has('Étape') && n > 2) alertes.push(ville + ' : étape de ' + n + ' nuits, le guide prévoit une ou deux nuits pour une étape.');
+  });
+  return alertes;
+}
 
 function renderDestinations() {
   const el = $('#tab-destinations');
@@ -588,7 +645,7 @@ function renderDestinations() {
       : d.decision === 'Réduire' ? 'c-yellow' : '';
     rows += `
       <tr>
-        <td class="left auto-w"><input type="text" data-dest="${i}" data-champ="nom" value="${escapeAttr(d.nom)}" aria-label="Destination ${i + 1}"></td>
+        <td class="left auto-w"><input type="text" data-dest="${i}" data-champ="nom" value="${escapeAttr(d.nom)}" list="suggestions-territoires" aria-label="Destination ${i + 1}"></td>
         <td>
           <select data-dest="${i}" data-champ="priorite" aria-label="Priorité ${i + 1}">
             ${LISTES.priorite.map(p => `<option ${p === d.priorite ? 'selected' : ''}>${p}</option>`).join('')}
@@ -606,9 +663,11 @@ function renderDestinations() {
   });
 
   el.innerHTML = `
-    <h2>Mes destinations</h2>
+    <h2>Vos territoires</h2>
     <p class="note">Listez vos envies, classez vos priorités, puis choisissez avant de construire votre itinéraire.
-    Toutes les destinations saisies ici alimentent les listes déroulantes « Ville visitée » et « Nuit à » de l'itinéraire.</p>
+    Les destinations conservées, à décider ou à réduire alimentent les listes « Ville visitée » et « Nuit à ». Celles en décision Retirer en sont exclues. Suggestions du guide, saisie libre conservée.</p>
+    <datalist id="suggestions-territoires">${SUGGESTIONS_TERRITOIRES.map(x => `<option value="${escapeAttr(x)}"></option>`).join('')}</datalist>
+    ${resumeDureesHtml()}
 
     <div class="table-wrap">
       <table>
@@ -690,7 +749,7 @@ function majMenusItineraire() {
   });
 }
 
-/* ---------- MON ITINÉRAIRE ---------- */
+/* ---------- VOTRE ITINÉRAIRE JOUR PAR JOUR ---------- */
 
 function renderItineraire() {
   const el = $('#tab-itineraire');
@@ -803,7 +862,7 @@ function renderItineraire() {
   const suiviOk = N > 0 && nuitsReparties === N;
 
   el.innerHTML = `
-    <h2>Mon itinéraire</h2>
+    <h2>Votre itinéraire jour par jour</h2>
     <p class="note">Un jour = une ligne. Choisissez vos étapes, vos nuits et les expériences qui vous font envie.</p>
 
     <div class="params">
@@ -813,7 +872,7 @@ function renderItineraire() {
       <label>Date de départ
         <input type="date" id="date-depart" value="${escapeAttr(state.itineraire.dateDepart)}">
       </label>
-      <label>Durée (jours) — si dates vides
+      <label>Durée (jours) : si dates vides
         <input type="number" id="duree-manuelle" min="1" max="${MAX_JOURS}" value="${escapeAttr(state.itineraire.dureeManuelle)}">
       </label>
       <label>Jours
@@ -831,17 +890,19 @@ function renderItineraire() {
       MON VOYAGE • NUITS RÉPARTIES : ${nuitsReparties} / ${N} • À RÉPARTIR : ${N - nuitsReparties} • JOURS D'ACTIVITÉ RÉELS : ${activiteReelle.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / ${J} JOURS CALENDAIRES
     </div>
 
+    ${messageDates() ? `<div class="comparatif red" role="alert">${messageDates()}</div>` : ''}
+    ${alertesRoles().length ? `<div class="card"><h3>Contrôles de rôles, sans blocage</h3><ul>${alertesRoles().map(a => `<li>${escapeAttr(a)}</li>`).join('')}</ul></div>` : ''}
     <details class="card" style="margin:.4rem 0;">
       <summary style="cursor:pointer;font-weight:700;">Aide sur les colonnes</summary>
       <ul>
-        <li><strong>Nombre Nuits</strong> — Saisissez un nombre X sur la première ligne d'un bloc de même « Nuit à » : la ville est automatiquement propagée sur les X-1 jours suivants et les champs « Nombre Nuits » correspondants sont verrouillés (même couleur que le bloc).</li>
-        <li><strong>Plafond</strong> — La somme des « Nombre Nuits » ne peut pas dépasser le total réel de nuits du voyage (Nuits = Jours − 1). Toute saisie au-delà est ramenée automatiquement au maximum disponible.</li>
-        <li><strong>Couleurs par bloc</strong> — Chaque bloc consécutif de « Nuit à » reçoit une teinte différente, appliquée à « Ville visitée », « Nuit à » et « Nombre Nuits ».</li>
-        <li><strong>Type d'hébergement</strong> — Ryokan, Hôtel, Auberge, Autre. Saisie libre autorisée.</li>
-        <li><strong>Rôle</strong> — Base : plusieurs nuits, on rayonne autour sans défaire ses valises. Étape : 1 à 2 nuits pour une expérience précise. Excursion : aller-retour dans la journée, sans changer d'hébergement.</li>
-        <li><strong>Disponibilité</strong> — Calculée automatiquement : 0,5 pour le jour d'arrivée, le jour de départ, ou un jour de transfert avec changement d'hébergement (sauf excursion). 1 sinon. Une excursion reste un jour plein.</li>
-        <li><strong>Bagages</strong> — Coin locker (consigne en gare, pratique pour une demi-journée) ou Takuhaibin (transporteur de bagages d'hôtel à hôtel, idéal pour les étapes fréquentes).</li>
-        <li><strong>À réserver avant le</strong> — Shinkansen : réservation ouverte 1 mois avant. Parcs à thème : environ 2 mois avant. Shibuya Sky : 14 jours avant. La cellule passe en rouge si l'échéance est proche (≤ 7 jours) ou dépassée.</li>
+        <li><strong>Nombre Nuits</strong> : Saisissez un nombre X sur la première ligne d'un bloc de même « Nuit à » : la ville est automatiquement propagée sur les X-1 jours suivants et les champs « Nombre Nuits » correspondants sont verrouillés (même couleur que le bloc).</li>
+        <li><strong>Plafond</strong> : La somme des « Nombre Nuits » ne peut pas dépasser le total réel de nuits du voyage (Nuits = Jours − 1). Toute saisie au-delà est ramenée automatiquement au maximum disponible.</li>
+        <li><strong>Couleurs par bloc</strong> : Chaque bloc consécutif de « Nuit à » reçoit une teinte différente, appliquée à « Ville visitée », « Nuit à » et « Nombre Nuits ».</li>
+        <li><strong>Type d'hébergement</strong> : Ryokan, Hôtel d'affaires, Hôtel, Auberge, Autre.</li>
+        <li><strong>Rôle</strong> : Base : plusieurs nuits, on rayonne autour sans défaire ses valises. Étape : 1 à 2 nuits pour une expérience précise. Excursion : aller-retour dans la journée, sans changer d'hébergement.</li>
+        <li><strong>Disponibilité</strong> : Calculée automatiquement : 0,5 pour le jour d'arrivée, le jour de départ, ou un jour de transfert avec changement d'hébergement (sauf excursion). 1 sinon. Une excursion reste un jour plein.</li>
+        <li><strong>Bagages</strong> : Coin locker, quatre tailles de 300 à 1 000 ¥ par jour en gare. Takuhaibin, livraison d'hôtel à hôtel en un à deux jours, environ 2 200 ¥, 2 800 ¥ et 3 200 ¥ entre Tokyo et Kyoto selon la valise, commande la veille à la réception. Hands-free aéroport à Narita et Haneda, environ 2 000 à 3 000 ¥ au lendemain dans la région de Tokyo, sensiblement plus le jour même. Repères du guide, slide 36.</li>
+        <li><strong>À réserver avant le</strong> : hébergements sakura et momiji et vols en haute saison, 6 à 9 mois avant. Ryokans réputés, choix préparé 6 à 8 mois avant puis réservation dès l'ouverture, souvent 6 mois avant. Parcs et teamLab, 2 à 3 mois avant : Disney et Universal deux mois avant, Disney chaque jour à 14 h heure du Japon, Ghibli Park le 10 du mois à 14 h pour le mois situé deux mois plus tard, teamLab par mois sans vente sur place. Shinkansen, un mois avant à 10 h heure du Japon sur smartEX, demandes anticipées jusqu'à un an sans garantie de place. Shibuya Sky, 14 jours avant à minuit heure du Japon. Repères du guide, slides 35, 46 et 47. La cellule passe en rouge si l'échéance est proche ou dépassée.</li>
       </ul>
     </details>
 
@@ -954,7 +1015,7 @@ function renderBudget() {
 
   let rowsA = '';
   postes.forEach((p, i) => {
-    const sousTotal = (p.montant || 0) * (p.jours || 0);
+    const sousTotal = montantParPersonne(p);
     const idxManuel = p.auto ? null : p.idxManuel;
     rowsA += `
       <tr data-post-row="${i}">
@@ -968,7 +1029,8 @@ function renderBudget() {
             <button type="button" data-step="${i}" data-dir="1" aria-label="Augmenter le nombre de jours ${i + 1}">+</button>
           </div>
         </td>
-        <td>${sousTotal.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}</td>
+        <td>${p.auto ? 'pour deux' : `<select data-post="${i}" data-champ="base" aria-label="Base de calcul ${i + 1}"><option ${p.base === 'par personne' ? 'selected' : ''}>par personne</option><option ${p.base === 'pour deux' ? 'selected' : ''}>pour deux</option></select>`}</td>
+        <td>${formatEuros(sousTotal)}</td>
         <td>
           ${p.auto
             ? `<span class="note" title="Généré depuis l'itinéraire">auto</span>`
@@ -978,7 +1040,7 @@ function renderBudget() {
     `;
   });
   if (postes.length === 0) {
-    rowsA = `<tr><td colspan="6" class="left note" style="text-align:center;">Aucune ville de nuit dans l'itinéraire pour l'instant. Remplissez la colonne « Nuit à » de l'onglet Mon itinéraire, ou ajoutez un poste manuel ci-dessous.</td></tr>`;
+    rowsA = `<tr><td colspan="7" class="left note" style="text-align:center;">Aucune ville de nuit dans l'itinéraire pour l'instant. Remplissez la colonne « Nuit à » de l'onglet Votre itinéraire jour par jour, ou ajoutez un poste manuel ci-dessous.</td></tr>`;
   }
 
   let rowsB = '';
@@ -987,46 +1049,43 @@ function renderBudget() {
       <tr>
         <td class="left auto-w"><input type="text" data-traj="${i}" data-champ="trajet" value="${escapeAttr(t.trajet)}" aria-label="Trajet ${i + 1}"></td>
         <td class="left auto-w"><input type="text" data-traj="${i}" data-champ="type" value="${escapeAttr(t.type)}" aria-label="Type de train ${i + 1}"></td>
-        <td><input type="number" class="num" min="0" step="1" data-traj="${i}" data-champ="prix" value="${escapeAttr(t.prix)}" aria-label="Prix ${i + 1}"></td>
+        <td><input type="number" class="num" min="1" step="1" data-traj="${i}" data-champ="jour" value="${escapeAttr(t.jour)}" aria-label="Jour du voyage du trajet ${i + 1}"></td>
+        <td><input type="number" class="num" min="0" step="1" data-traj="${i}" data-champ="prixYen" value="${escapeAttr(t.prixYen)}" aria-label="Prix en yens ${i + 1}"></td>
+        <td>${formatEuros(prixTrajetEuros(t))}</td>
+        <td><input type="checkbox" data-traj="${i}" data-champ="couvert" ${t.couvert !== false ? 'checked' : ''} aria-label="Trajet couvert par le JR Pass ${i + 1}"></td>
       </tr>
     `;
   });
 
-  let comparatifHtml = '';
-  if (passPrix === null) {
-    comparatifHtml = `
-      <div class="comparatif neutral">
-        COMPARATIF : billets à l'unité = ${formatEuros(totalT)} • Prix du JR Pass non renseigné pour cette durée
-      </div>
-    `;
-  } else {
-    const passAvantageux = totalT > passPrix;
-    comparatifHtml = `
-      <div class="comparatif ${passAvantageux ? 'green' : 'red'}">
-        COMPARATIF : billets à l'unité = ${formatEuros(totalT)} • JR Pass (${dureePass}) = ${formatEuros(passPrix)} • ${passAvantageux ? 'LE JR PASS EST PLUS AVANTAGEUX' : 'LES BILLETS À L\'UNITÉ SONT PLUS AVANTAGEUX'}
-      </div>
-    `;
-  }
-
-  const tarifs = state.budget.tarifsPass;
+  const verdict = verdictPass();
+  const debutFenetre = parseInt(state.budget.jourActivationPass, 10) || 1;
+  const finFenetre = debutFenetre + dureePassJours() - 1;
+  const texteVerdict = verdict.statut === 'egalite'
+    ? 'ÉGALITÉ : le pass et les billets reviennent au même prix'
+    : verdict.statut === 'pass' ? 'LE JR PASS EST PLUS AVANTAGEUX' : 'LES BILLETS À L\'UNITÉ SONT PLUS AVANTAGEUX';
+  const comparatifHtml = `
+    <div class="comparatif ${verdict.statut === 'pass' ? 'green' : verdict.statut === 'egalite' ? 'neutral' : 'red'}">
+      COMPARATIF, fenêtre du pass du jour ${debutFenetre} au jour ${finFenetre} : billets couverts dans la fenêtre = ${formatEuros(verdict.dansFenetre)} · JR Pass (${dureePass}, ${state.budget.canalPass === 'agences' ? 'agences à l\'étranger' : 'site officiel'}) = ${formatEuros(verdict.pass)} · total avec pass, trajets hors fenêtre compris = ${formatEuros(verdict.totalAvecPass)} · total billets à l\'unité = ${formatEuros(verdict.billets)} · ${texteVerdict}
+    </div>`;
+  const tarifs = TARIFS_PASS_YEN[state.budget.canalPass || 'officiel'];
   const prix7 = (parseFloat(tarifs['7 jours']) || 0) / taux;
   const prix14 = (parseFloat(tarifs['14 jours']) || 0) / taux;
   const prix21 = (parseFloat(tarifs['21 jours']) || 0) / taux;
 
   el.innerHTML = `
     <h2>Budget &amp; JR Pass</h2>
-    <p class="note">Chapitre 1 du guide : budget quotidien en euros par région, puis comparatif JR Pass vs billets à l'unité. Tous les montants sont en €.</p>
+    <p class="note">Budget du séjour et comparatif JR Pass contre billets à l'unité. Les postes sont ramenés par personne, les trajets se saisissent en yens.</p>
 
     <div class="params">
-      <label>Taux indicatif (¥ pour 1 €)
+      <label>Taux indicatif fin 2026, vérifié le 29 décembre 2026, modifiable (¥ pour 1 €)
         <input type="number" id="taux-yen" min="1" step="1" value="${escapeAttr(state.budget.taux)}">
       </label>
     </div>
-    <p class="note">Les tarifs du guide donnés en ¥ (JR Pass 7 jours = 53 000 ¥, 14 jours = 84 000 ¥, 21 jours = 105 000 ¥) sont convertis en € à partir de ce taux. Modifiez-le si besoin.</p>
+    <p class="note">Tarifs JR Pass vérifiés le 29 décembre 2026 : site officiel JAPAN RAIL PASS 50 000 ¥, 80 000 ¥ et 100 000 ¥ ; agences à l'étranger 53 000 ¥, 84 000 ¥ et 105 000 ¥. Choisissez votre canal d'achat ci-dessous, le site officiel est sélectionné par défaut.</p>
 
-    <h3>A. Budget quotidien estimé — en euros, par région</h3>
+    <h3>A. Budget du séjour, ramené par personne</h3>
     <p class="note">Ce tableau se pré-remplit automatiquement à partir des colonnes « Nuit à » et « Nombre Nuits » de l'itinéraire.
-    Les montants « Budget / jour » sont à 0 € : à vous de saisir vos estimations (repères du guide : 120 à 180 € / jour / personne pour un voyage confortable en autonomie, base chambre double ; hôtel d'affaires 80–130 € la nuit pour deux ; ryokan 300–500 € la nuit pour deux ; déjeuner 6–10 € ; dîner izakaya 20–35 €).</p>
+    Les montants « Budget / jour » sont à 0 € : à vous de saisir vos estimations (repères du guide, slide 11 : 100 à 160 € par jour et par personne hors vols internationaux, base chambre double, estimations fin 2026 ; hôtel d'affaires 80 à 130 € la nuit pour deux ; ryokan 300 à 500 € la nuit pour deux ; déjeuner 6 à 10 € par personne ; dîner izakaya 20 à 35 € par personne. L'hébergement automatique est en base pour deux, divisé par deux dans les totaux par personne).</p>
 
     <div class="table-wrap">
       <table>
@@ -1036,14 +1095,15 @@ function renderBudget() {
             <th>Poste de dépense</th>
             <th>Budget / jour (€)</th>
             <th>Nombre de jours</th>
-            <th>Sous-total (€)</th>
+            <th>Base</th>
+            <th>Sous-total par personne (€)</th>
             <th></th>
           </tr>
         </thead>
         <tbody>${rowsA}</tbody>
         <tfoot>
           <tr>
-            <td colspan="4" style="text-align:right;font-weight:700;background:var(--header-bg);">Total budget quotidien estimé</td>
+            <td colspan="5" style="text-align:right;font-weight:700;background:var(--header-bg);">Total des postes, par personne</td>
             <td style="font-weight:700;background:var(--header-bg);">${formatEuros(totalQuotidien)}</td>
             <td style="background:var(--header-bg);"></td>
           </tr>
@@ -1069,10 +1129,13 @@ function renderBudget() {
       <label>Nombre de jours
         <input type="number" id="new-poste-jours" min="0" step="1" value="1">
       </label>
+      <label>Base
+        <select id="new-poste-base"><option>par personne</option><option>pour deux</option></select>
+      </label>
       <button class="btn" id="btn-ajouter-post">+ Ajouter un poste</button>
     </div>
 
-    <h3>B. JR Pass vs billets à l'unité — montants en €</h3>
+    <h3>B. JR Pass contre billets à l'unité, trajets en yens</h3>
     <div class="navitime-link">
       <a href="https://japantravel.navitime.com/fr/area/jp/route/" target="_blank" rel="noopener">
         Calculer vos déplacements avec Navitime
@@ -1080,7 +1143,7 @@ function renderBudget() {
     </div>
     <p class="note">Le JR Pass national ne permet pas de monter dans les Nozomi et Mizuho (les Shinkansen les plus rapides sur Tōkaidō/Sanyō).
     Il ne couvre pas non plus les métros urbains (Tokyo Metro, Osaka Metro) ni les lignes privées.
-    Intégrez ces coûts à part dans votre calcul réel.</p>
+    Supplément Nozomi du guide : 4 960 ¥ pour un Tokyo-Kyoto, slide 13. Décochez « Couvert » pour les trajets non couverts, ils restent comptés dans les deux totaux. Indiquez le jour du voyage de chaque trajet : seuls les trajets couverts dans la fenêtre d'activation sont comparés au pass.</p>
 
     <div class="table-wrap">
       <table>
@@ -1088,43 +1151,48 @@ function renderBudget() {
           <tr>
             <th>Trajet</th>
             <th>Type de train</th>
-            <th>Prix billet normal (€)</th>
+            <th>Jour du voyage</th>
+            <th>Prix billet normal (¥)</th>
+            <th>Prix converti (€)</th>
+            <th>Couvert par le pass</th>
           </tr>
         </thead>
         <tbody>${rowsB}</tbody>
         <tfoot>
           <tr>
-            <td colspan="2" style="text-align:right;font-weight:700;background:var(--header-bg);">Total billets à l'unité</td>
+            <td colspan="5" style="text-align:right;font-weight:700;background:var(--header-bg);">Total billets à l'unité, par personne</td>
             <td style="font-weight:700;background:var(--header-bg);">${formatEuros(totalT)}</td>
           </tr>
         </tfoot>
       </table>
     </div>
 
-    <h3>Tarifs JR Pass national 2026 (classe ordinaire, adulte) — en €</h3>
+    <h3>Tarifs JR Pass national, classe ordinaire adulte, vérifiés le 29 décembre 2026</h3>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
             <th>Durée du pass</th>
-            <th>Tarif en ¥ (2026)</th>
+            <th>Site officiel (¥)</th>
+            <th>Agences à l'étranger (¥)</th>
+            <th>Canal choisi (¥)</th>
             <th>Prix (€)</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>7 jours</td>
-            <td>53 000 ¥</td>
+            <td>50 000 ¥</td><td>53 000 ¥</td><td>${tarifs['7 jours'].toLocaleString('fr-FR')} ¥</td>
             <td>${formatEuros(prix7)}</td>
           </tr>
           <tr>
             <td>14 jours</td>
-            <td>84 000 ¥</td>
+            <td>80 000 ¥</td><td>84 000 ¥</td><td>${tarifs['14 jours'].toLocaleString('fr-FR')} ¥</td>
             <td>${formatEuros(prix14)}</td>
           </tr>
           <tr>
             <td>21 jours</td>
-            <td>105 000 ¥</td>
+            <td>100 000 ¥</td><td>105 000 ¥</td><td>${tarifs['21 jours'].toLocaleString('fr-FR')} ¥</td>
             <td>${formatEuros(prix21)}</td>
           </tr>
         </tbody>
@@ -1137,17 +1205,36 @@ function renderBudget() {
           ${['7 jours', '14 jours', '21 jours'].map(d => `<option ${d === dureePass ? 'selected' : ''}>${d}</option>`).join('')}
         </select>
       </label>
-      <label>Prix du JR Pass choisi
-        <span class="readonly">${passPrix === null ? '—' : formatEuros(passPrix)}</span>
+      <label>Canal d'achat du pass
+        <select id="canal-pass">
+          <option value="officiel" ${state.budget.canalPass !== 'agences' ? 'selected' : ''}>Site officiel JAPAN RAIL PASS</option>
+          <option value="agences" ${state.budget.canalPass === 'agences' ? 'selected' : ''}>Agences à l'étranger</option>
+        </select>
+      </label>
+      <label>Jour d'activation du pass
+        <input type="number" id="jour-activation-pass" min="1" step="1" value="${escapeAttr(state.budget.jourActivationPass)}">
+      </label>
+      <label>Nombre de voyageurs
+        <input type="number" id="nombre-personnes" min="1" step="1" value="${escapeAttr(state.budget.nombrePersonnes)}">
+      </label>
+      <label>Prix du JR Pass choisi, par personne
+        <span class="readonly">${formatEuros(passPrix)}</span>
       </label>
     </div>
 
     ${comparatifHtml}
+    <div class="card">
+      <h3>Totaux du séjour, hors vols internationaux</h3>
+      <ul>
+        <li>Total des postes : ${formatEuros(totalQuotidien)} par personne, soit ${formatEuros(totalQuotidien * (parseInt(state.budget.nombrePersonnes, 10) || 1))} pour ${parseInt(state.budget.nombrePersonnes, 10) || 1} voyageur(s).</li>
+        <li>Coût par jour et par personne, postes seuls : ${joursCalendaires() ? formatEuros(coutParJourParPersonne()) : 'renseignez la durée du voyage'}.</li>
+        <li>Total du séjour avec billets à l'unité : ${formatEuros(totalQuotidien + verdict.billets)} par personne.</li>
+        <li>Total du séjour avec le JR Pass choisi : ${formatEuros(totalQuotidien + verdict.totalAvecPass)} par personne.</li>
+        <li>Coût par jour et par personne, transport compris : ${joursCalendaires() ? formatEuros((totalQuotidien + Math.min(verdict.billets, verdict.totalAvecPass)) / joursCalendaires()) + ' avec l\'option la moins chère' : 'renseignez la durée du voyage'}.</li>
+      </ul>
+    </div>
 
-    <p class="note">Rappel du guide : un aller-retour Tokyo–Kyoto en Shinkansen, place réservée, coûte environ 28 000 ¥
-    (soit ≈ ${formatEuros(28000 / taux)}). Un pass 7 jours à 53 000 ¥ ne devient donc rentable
-    que si vous ajoutez, dans la même semaine, une extension significative. Pour un circuit concentré sur une seule région,
-    les billets à l'unité sont souvent moins chers.</p>
+    <p class="note">Rappel du guide, slide 13 : un aller-retour Tokyo-Kyoto en Shinkansen, place réservée, coûte environ 28 000 ¥, soit environ ${formatEuros(28000 / taux)} au taux affiché. Un pass 7 jours à 50 000 ¥ sur le site officiel ou 53 000 ¥ en agence ne devient rentable que si vous ajoutez, dans la même semaine, un long trajet supplémentaire.</p>
   `;
 
   el.querySelector('#taux-yen').addEventListener('change', (e) => {
@@ -1223,7 +1310,7 @@ function renderBudget() {
       if (!ville) { alert('Indiquez une ville.'); return; }
       if (isNaN(montant) || montant < 0) { alert('Le budget / jour doit être un nombre positif.'); return; }
       if (isNaN(jours) || jours < 0) { alert('Le nombre de jours doit être un nombre positif.'); return; }
-      state.budget.postesManuels.push({ ville, poste, montant, jours });
+      state.budget.postesManuels.push({ ville, poste, montant, jours, base: el.querySelector('#new-poste-base').value });
       sauvegarder();
       renderBudget();
     });
@@ -1234,7 +1321,8 @@ function renderBudget() {
       const i = parseInt(e.target.dataset.traj, 10);
       const champ = e.target.dataset.champ;
       let val = e.target.value;
-      if (champ === 'prix') val = val === '' ? '' : parseFloat(val);
+      if (champ === 'couvert') val = e.target.checked;
+      else if (champ === 'prixYen' || champ === 'jour') val = val === '' ? '' : parseFloat(val);
       state.budget.trajets[i][champ] = val;
       sauvegarder();
       renderBudget();
@@ -1246,122 +1334,86 @@ function renderBudget() {
     sauvegarder();
     renderBudget();
   });
+  el.querySelector('#canal-pass').addEventListener('change', (e) => {
+    state.budget.canalPass = e.target.value;
+    sauvegarder();
+    renderBudget();
+  });
+  el.querySelector('#jour-activation-pass').addEventListener('change', (e) => {
+    state.budget.jourActivationPass = Math.max(1, parseInt(e.target.value, 10) || 1);
+    sauvegarder();
+    renderBudget();
+  });
+  el.querySelector('#nombre-personnes').addEventListener('change', (e) => {
+    state.budget.nombrePersonnes = Math.max(1, parseInt(e.target.value, 10) || 1);
+    sauvegarder();
+    renderBudget();
+  });
 }
 
 /* ---------- EXEMPLE ---------- */
 
 function renderExemple() {
   const el = $('#tab-exemple');
+  const destinations = [
+    ['Tokyo', 'Indispensable', 4, 'Conserver'],
+    ['Hakone', 'Souhaitée', 2, 'Conserver'],
+    ['Kyoto', 'Indispensable', 7, 'Conserver'],
+    ['Nara', 'Souhaitée', 1, 'Conserver'],
+    ['Osaka', 'Souhaitée', 1, 'Conserver']
+  ];
+  const lignes = [
+    [1, 'Tokyo', 'Tokyo', 4, "Hôtel d'affaires", 'Arrivée, installation, soirée légère près de l\u2019hébergement', '', '', 'Base', '0,5', 'Hands-free aéroport'],
+    [2, 'Tokyo', 'Tokyo', '', '', 'Asakusa, Sensō-ji, Nakamise-dōri, parc d\u2019Ueno et musées', 'Métro', '00:10', 'Base', '1', ''],
+    [3, 'Tokyo', 'Tokyo', '', '', 'Meiji-jingū, Harajuku, Omotesandō, Shibuya', '', '', 'Base', '1', ''],
+    [4, 'Tokyo', 'Tokyo', '', '', 'Shinjuku, Omoide Yokochō, Shinjuku Gyoen, observatoire de la mairie, Golden Gai', '', '', 'Base', '1', ''],
+    [5, 'Hakone', 'Hakone', 2, 'Ryokan', 'Romancecar Shinjuku vers Hakone-Yumoto, installation au ryokan, premier bain', 'Romancecar', '01:20 à 01:35', 'Étape', '0,5', 'Takuhaibin'],
+    [6, 'Hakone', 'Hakone', '', 'Ryokan', 'Boucle Hakone : Gora, funiculaire, téléphérique, Owakudani, lac Ashi, Moto-Hakone, sanctuaire Hakone', 'Hakone Tozan', '', 'Étape', '1', ''],
+    [7, 'Kyoto', 'Kyoto', 7, "Hôtel d'affaires", 'Retour à Hakone-Yumoto, train vers Odawara environ 15 minutes, Shinkansen Hikari vers Kyoto, installation', 'Shinkansen', '02:00 environ en Hikari direct', 'Base', '0,5', 'Takuhaibin'],
+    [8, 'Kyoto', 'Kyoto', '', '', 'Higashiyama, Kiyomizu-dera, Sannenzaka, Gion', '', '', 'Base', '1', ''],
+    [9, 'Kyoto', 'Kyoto', '', '', 'Arashiyama, bambouseraie, Tenryū-ji, pont Togetsukyō', '', '', 'Base', '1', ''],
+    [10, 'Kyoto', 'Kyoto', '', '', 'Fushimi Inari tôt le matin, Tōfuku-ji', '', '', 'Base', '1', ''],
+    [11, 'Nara', 'Kyoto', '', '', 'Parc aux daims, Tōdai-ji, sanctuaire Kasuga Taisha, retour à Kyoto', 'Train', '00:45', 'Excursion', '1', 'Coin locker'],
+    [12, 'Osaka', 'Kyoto', '', '', 'Château d\u2019Osaka, Dōtonbori, Shinsekai, retour à Kyoto', 'Train', '00:30', 'Excursion', '1', ''],
+    [13, 'Kyoto', 'Kyoto', '', '', 'Journée libre à Kyoto, marge volontaire', '', '', 'Base', '1', ''],
+    [14, 'Kyoto', '', '', '', 'Départ, train Haruka vers l\u2019aéroport du Kansai', 'Haruka', '01:15 environ', 'Base', '0,5', '']
+  ];
+  const trajets = [
+    ['Shinjuku vers Hakone-Yumoto, supplément express Romancecar, jour 5', 'Odakyu Romancecar', 1200, 'non couvert, ligne privée'],
+    ['Hakone Freepass, deux jours, jours 5 et 6', 'Transports de la zone de Hakone', 7100, 'non couvert par le JR Pass'],
+    ['Tokyo-Kyoto, repère du guide slide 13, aller simple smartEX', 'Shinkansen', 13970, 'repère, le trajet réel de l\u2019exemple part d\u2019Odawara, prix non établi dans le guide']
+  ];
+  const totalYen = trajets.reduce((a, t) => a + t[2], 0);
   el.innerHTML = `
     <h2>Exemple</h2>
     <div style="text-align:center;">
-      <span class="badge-exemple">EXEMPLE — ITINÉRAIRE FICTIF (à ne pas recopier)</span>
+      <span class="badge-exemple">EXEMPLE DU GUIDE : ITINÉRAIRE 2, TOKYO, HAKONE ET KANSAI, 14 JOURS</span>
     </div>
-
+    <p class="note">Déroulé des slides 67 à 71 du guide : Tokyo 4 nuits, Hakone 2 nuits, Kyoto 7 nuits, soit 13 nuits. Nara et Osaka en excursions depuis Kyoto, départ de l'aéroport du Kansai. Lecture seule.</p>
     <div class="card">
-      <h3>Destinations</h3>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Destination envisagée</th><th>Priorité</th><th>Durée envisagée (jours)</th><th>Décision</th></tr>
-          </thead>
-          <tbody>
-            <tr><td class="left">Tokyo</td><td>Indispensable</td><td>2</td><td class="c-green">Conserver</td></tr>
-            <tr><td class="left">Hakone</td><td>Souhaitée</td><td>1</td><td class="c-yellow">À décider</td></tr>
-            <tr><td class="left">Nikko</td><td>Optionnelle</td><td>1</td><td class="c-red">Retirer</td></tr>
-            <tr><td class="left">Kyoto</td><td>Indispensable</td><td>5</td><td class="c-green">Conserver</td></tr>
-            <tr><td class="left">Osaka</td><td>Souhaitée</td><td>2</td><td class="c-yellow">À décider</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <h3>Vos territoires, exemple</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Destination envisagée</th><th>Priorité</th><th>Durée envisagée (jours)</th><th>Décision</th></tr></thead>
+        <tbody>${destinations.map(d => `<tr><td class="left">${d[0]}</td><td>${d[1]}</td><td>${d[2]}</td><td class="c-green">${d[3]}</td></tr>`).join('')}</tbody>
+      </table></div>
     </div>
-
     <div class="card">
-      <h3>Itinéraire (7 jours)</h3>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Jour</th><th>Date</th><th>Ville visitée</th><th>Nuit à</th><th>Nombre Nuits</th>
-              <th>Type d'hébergement</th><th>Programme / idées</th><th>Transport utilisé</th><th>Durée transport</th>
-              <th>Remarques</th><th>Rôle</th><th>Disponibilité</th><th>Bagages</th><th>À réserver avant le</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>1</td><td>dim. 04/04</td><td class="left">Tokyo</td><td>Tokyo</td><td class="c-blue c-bold">2</td>
-              <td class="left">Hôtel</td>
-              <td class="left">Asakusa, Skytree</td><td class="left"></td><td></td><td class="left"></td>
-              <td class="c-blue">Base</td><td class="c-yellow c-bold">0,5</td><td>Coin locker</td><td></td>
-            </tr>
-            <tr>
-              <td>2</td><td>lun. 05/04</td><td class="left">Tokyo</td><td class="c-blue">Tokyo</td><td></td>
-              <td></td>
-              <td class="left">Shinjuku, Shibuya</td><td class="left"></td><td></td><td class="left"></td>
-              <td class="c-blue">Base</td><td class="c-grey">1</td><td></td><td></td>
-            </tr>
-            <tr>
-              <td>3</td><td>mar. 06/04</td><td class="left">Hakone</td><td class="c-red c-bold">Hakone</td><td class="c-blue c-bold">1</td>
-              <td class="left">Ryokan</td>
-              <td class="left">Lac Ashi, bateau pirate</td><td class="left">Train</td><td>02:00</td>
-              <td class="left">Prendre Hakone free pass</td>
-              <td class="c-yellow">Étape</td><td class="c-yellow c-bold">0,5</td><td>Takuhaibin</td><td></td>
-            </tr>
-            <tr>
-              <td>4</td><td>mer. 07/04</td><td class="left">Kyoto</td><td class="c-red c-bold">Kyoto</td><td class="c-blue c-bold">3</td>
-              <td class="left">Hôtel</td>
-              <td class="left">Arashiyama, Gion</td><td class="left">Shinkansen</td><td>03:00</td>
-              <td class="left"></td>
-              <td class="c-blue">Base</td><td class="c-yellow c-bold">0,5</td><td></td><td></td>
-            </tr>
-            <tr>
-              <td>5</td><td>jeu. 08/04</td><td class="left">Kyoto</td><td class="c-blue">Kyoto</td><td></td>
-              <td></td>
-              <td class="left">Fushimi Inari</td><td class="left"></td><td></td>
-              <td class="left">Quartier des brasseries ?</td>
-              <td class="c-blue">Base</td><td class="c-grey">1</td><td></td><td></td>
-            </tr>
-            <tr>
-              <td>6</td><td>ven. 09/04</td><td class="left">Kyoto</td><td class="c-blue">Kyoto</td><td></td>
-              <td></td>
-              <td class="left">Chemin de la philosophie</td><td class="left"></td><td></td><td class="left"></td>
-              <td class="c-blue">Base</td><td class="c-grey">1</td><td></td><td></td>
-            </tr>
-            <tr>
-              <td>7</td><td>sam. 10/04</td><td class="left">Osaka</td><td class="c-blue">Kyoto</td><td></td>
-              <td></td>
-              <td class="left">Chateau Osaka, Dôtonbori</td><td class="left">Train</td><td>00:45</td>
-              <td class="left">Excursion depuis Kyoto (JR Special Rapid, ~30 min), pas de nouvelle nuit</td>
-              <td class="c-green">Excursion</td><td class="c-yellow c-bold">0,5</td><td></td><td></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="note">Jours d'activité réels : 0,5 + 1 + 0,5 + 0,5 + 1 + 1 + 0,5 = 5 sur 7 jours calendaires.
-      Le jour 7 est un jour de départ (0,5) et reste une excursion : le rôle « Excursion » ne change pas l'hébergement.</p>
+      <h3>Votre itinéraire jour par jour, exemple 14 jours</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Jour</th><th>Ville visitée</th><th>Nuit à</th><th>Nombre Nuits</th><th>Type d'hébergement</th><th>Programme / idées</th><th>Transport utilisé</th><th>Durée transport</th><th>Rôle</th><th>Disponibilité</th><th>Bagages</th></tr></thead>
+        <tbody>${lignes.map(l => `<tr><td>${l[0]}</td><td class="left">${l[1]}</td><td>${l[2]}</td><td>${l[3]}</td><td class="left">${l[4]}</td><td class="left">${l[5]}</td><td class="left">${l[6]}</td><td>${l[7]}</td><td>${l[8]}</td><td>${l[9]}</td><td>${l[10]}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p class="note">Jours d'activité réels : 0,5 + 1 + 1 + 1 + 0,5 + 1 + 0,5 + 1 + 1 + 1 + 1 + 1 + 1 + 0,5 = 12 sur 14 jours calendaires. Les excursions à Nara et Osaka restent des jours pleins, sans changement d'hébergement.</p>
     </div>
-
     <div class="card">
-      <h3>Trajets (billets à l'unité)</h3>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Trajet</th><th>Type de train</th><th>Prix billet normal (€)</th></tr></thead>
-          <tbody>
-            <tr><td class="left">Tokyo → Hakone (aller-retour)</td><td class="left">Odakyu Romancecar</td><td>28 €</td></tr>
-            <tr><td class="left">Hakone → Kyoto</td><td class="left">Shinkansen</td><td>76 €</td></tr>
-            <tr><td class="left">Kyoto → Osaka (aller-retour)</td><td class="left">JR Special Rapid</td><td>9 €</td></tr>
-            <tr><td class="left">Kyoto → Tokyo (retour)</td><td class="left">Shinkansen</td><td>80 €</td></tr>
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colspan="2" style="text-align:right;font-weight:700;background:var(--header-bg);">Total billets à l'unité</td>
-              <td style="font-weight:700;background:var(--header-bg);">193 €</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <p class="note">Avec un taux de 170 ¥/€, le JR Pass 7 jours coûte ≈ 312 €. Les billets à l'unité (193 €) sont plus avantageux
-      pour cet itinéraire concentré sur Tokyo–Kyoto–Osaka.</p>
+      <h3>Trajets et repères chiffrés du guide, en yens</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Trajet ou repère</th><th>Type</th><th>Prix (¥)</th><th>Prix converti au taux de 170 ¥ pour 1 €</th><th>Couverture</th></tr></thead>
+        <tbody>${trajets.map(t => `<tr><td class="left">${t[0]}</td><td class="left">${t[1]}</td><td>${t[2].toLocaleString('fr-FR')} ¥</td><td>${formatEuros(t[2] / 170)}</td><td class="left">${t[3]}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td colspan="2" style="text-align:right;font-weight:700;background:var(--header-bg);">Total des seuls montants établis ci-dessus</td><td style="font-weight:700;background:var(--header-bg);">${totalYen.toLocaleString('fr-FR')} ¥</td><td style="font-weight:700;background:var(--header-bg);">${formatEuros(totalYen / 170)}</td><td style="background:var(--header-bg);"></td></tr></tfoot>
+      </table></div>
+      <p class="note">Prix non établis dans le guide, donc non inventés ici : billet de base Shinjuku vers Hakone-Yumoto hors supplément, Odawara vers Kyoto, Kyoto vers Nara, Kyoto vers Osaka et Haruka vers l'aéroport du Kansai. Saisissez leurs prix en yens dans l'onglet Budget pour obtenir votre verdict complet. Repères du guide : JR Pass 14 jours 80 000 ¥ sur le site officiel et 84 000 ¥ en agences, vérifiés le 29 décembre 2026 ; aller-retour Tokyo-Kyoto environ 28 000 ¥. Sur ce parcours en un seul sens, sans retour à Tokyo, le guide conclut que les billets à l'unité sont très souvent plus économiques pour Tokyo-Kyoto-Osaka, slide 13.</p>
+      <p class="note">Carte de l'itinéraire 14 jours : <a href="https://evasionsrebelles.github.io/construire-son-itineraire/cartes/itineraire-14-jours.html" target="_blank" rel="noopener">ouvrir la carte</a>.</p>
     </div>
   `;
 }
@@ -1423,7 +1475,6 @@ function importerJSON(file) {
         b.postesManuels = [];
         if (Array.isArray(b.postes)) {
           b.postes.forEach(p => {
-            if (estAncienPostePredefini(p)) return;
             b.postesManuels.push({
               ville: p.region || p.ville || '',
               poste: p.poste || '',
@@ -1435,8 +1486,7 @@ function importerJSON(file) {
       }
       delete b.postes;
       if (!b.montantsAuto || typeof b.montantsAuto !== 'object') b.montantsAuto = {};
-      if (!b.trajets || b.trajets.length !== MAX_TRAJETS) b.trajets = creerTrajetsVides();
-      state.budget = b;
+      state.budget = normaliserBudget(b);
 
       plafonnerNuitsReparties();
       propagerToutesLesVilles();
@@ -1487,18 +1537,23 @@ function exporterCSVItineraire() {
 }
 
 function exporterCSVBudget() {
-  const lignes = [['Section', 'Détail', 'Montant (€)']];
+  const verdict = verdictPass();
+  const lignes = [['Section', 'Détail', 'Base', 'Montant par personne (€)']];
   postesBudgetComplets().forEach(p => {
-    const total = (p.montant || 0) * (p.jours || 0);
-    lignes.push([p.ville, p.poste + ' (' + (p.jours || 0) + ' j)', total]);
+    lignes.push([p.ville, p.poste + ' (' + (p.jours || 0) + ' j)', p.base, montantParPersonne(p)]);
   });
-  lignes.push(['Total budget quotidien', '', totalBudgetQuotidien()]);
+  lignes.push(['Total des postes', '', 'par personne', totalBudgetQuotidien()]);
+  lignes.push(['Coût par jour et par personne, postes seuls', '', 'par personne', coutParJourParPersonne()]);
   state.budget.trajets.forEach(t => {
-    if (t.trajet || t.prix) {
-      lignes.push(['Trajet', t.trajet + ' (' + t.type + ')', parseFloat(t.prix) || 0]);
+    if (t.trajet || t.prixYen) {
+      lignes.push(['Trajet jour ' + (t.jour || 'non renseigné'), t.trajet + ' (' + t.type + ', ' + (t.prixYen || 0) + ' ¥, ' + (t.couvert !== false ? 'couvert' : 'non couvert') + ')', 'par personne', prixTrajetEuros(t)]);
     }
   });
-  lignes.push(['Total billets à l\'unité', '', totalTrajets()]);
+  lignes.push(['Total billets à l\'unité', '', 'par personne', verdict.billets]);
+  lignes.push(['Billets couverts dans la fenêtre du pass', '', 'par personne', verdict.dansFenetre]);
+  lignes.push(['JR Pass ' + state.budget.dureePassChoisie + ', canal ' + state.budget.canalPass, prixPassYen() + ' ¥', 'par personne', verdict.pass]);
+  lignes.push(['Total du séjour avec billets à l\'unité', '', 'par personne', totalBudgetQuotidien() + verdict.billets]);
+  lignes.push(['Total du séjour avec JR Pass', '', 'par personne', totalBudgetQuotidien() + verdict.totalAvecPass]);
   telecharger('budget.csv', lignes.map(l => l.map(csvEscape).join(';')).join('\n'), 'text/csv;charset=utf-8');
 }
 
@@ -1552,40 +1607,44 @@ function exporterXLSX() {
   ];
   XLSX.utils.book_append_sheet(wb, wsItin, 'Itinéraire');
 
+  const verdict = verdictPass();
   const budgetData = [];
-  budgetData.push(['A. Budget quotidien estimé — en euros, par région']);
-  budgetData.push(['Ville', 'Poste de dépense', 'Budget / jour (€)', 'Nombre de jours', 'Sous-total (€)']);
+  budgetData.push(['A. Budget du séjour, ramené par personne']);
+  budgetData.push(['Ville', 'Poste de dépense', 'Budget / jour (€)', 'Nombre de jours', 'Base', 'Sous-total par personne (€)']);
   postesBudgetComplets().forEach(p => {
-    const m = p.montant || 0;
-    const j = p.jours || 0;
-    budgetData.push([p.ville || '', p.poste || '', m, j, m * j]);
+    budgetData.push([p.ville || '', p.poste || '', p.montant || 0, p.jours || 0, p.base, montantParPersonne(p)]);
   });
-  budgetData.push(['Total budget quotidien', '', '', '', totalBudgetQuotidien()]);
+  budgetData.push(['Total des postes, par personne', '', '', '', '', totalBudgetQuotidien()]);
+  budgetData.push(['Coût par jour et par personne, postes seuls', '', '', '', '', coutParJourParPersonne()]);
   budgetData.push([]);
-  budgetData.push(['B. JR Pass vs billets à l\'unité — montants en €']);
-  budgetData.push(['Trajet', 'Type de train', 'Prix billet normal (€)']);
+  budgetData.push(['B. JR Pass contre billets à l\'unité, trajets en yens']);
+  budgetData.push(['Trajet', 'Type de train', 'Jour du voyage', 'Prix (¥)', 'Prix converti (€)', 'Couvert par le pass']);
   state.budget.trajets.forEach(t => {
-    if (t.trajet || t.prix || t.type) {
-      budgetData.push([t.trajet || '', t.type || '', parseFloat(t.prix) || 0]);
+    if (t.trajet || t.prixYen || t.type) {
+      budgetData.push([t.trajet || '', t.type || '', t.jour === '' ? '' : t.jour, parseFloat(t.prixYen) || 0, prixTrajetEuros(t), t.couvert !== false ? 'oui' : 'non']);
     }
   });
-  budgetData.push(['Total billets à l\'unité', '', totalTrajets()]);
+  budgetData.push(['Total billets à l\'unité, par personne', '', '', '', verdict.billets, '']);
+  budgetData.push(['Billets couverts dans la fenêtre du pass', '', '', '', verdict.dansFenetre, '']);
   budgetData.push([]);
-  budgetData.push(['Tarifs JR Pass national 2026 (classe ordinaire, adulte) — en €']);
-  budgetData.push(['Durée du pass', 'Tarif en ¥ (2026)', 'Prix (€)']);
-  budgetData.push(['7 jours', TARIFS_PASS_YEN['7 jours'], TARIFS_PASS_YEN['7 jours'] / taux]);
-  budgetData.push(['14 jours', TARIFS_PASS_YEN['14 jours'], TARIFS_PASS_YEN['14 jours'] / taux]);
-  budgetData.push(['21 jours', TARIFS_PASS_YEN['21 jours'], TARIFS_PASS_YEN['21 jours'] / taux]);
-
+  budgetData.push(['Tarifs JR Pass national, classe ordinaire adulte, vérifiés le 29 décembre 2026']);
+  budgetData.push(['Durée du pass', 'Site officiel (¥)', 'Agences à l\'étranger (¥)', 'Canal choisi', 'Prix converti (€)']);
+  ['7 jours', '14 jours', '21 jours'].forEach(d => {
+    const yen = TARIFS_PASS_YEN[state.budget.canalPass || 'officiel'][d];
+    budgetData.push([d, TARIFS_PASS_YEN.officiel[d], TARIFS_PASS_YEN.agences[d], state.budget.canalPass, yen / taux]);
+  });
+  budgetData.push(['Total du séjour avec billets à l\'unité, par personne', '', '', '', totalBudgetQuotidien() + verdict.billets]);
+  budgetData.push(['Total du séjour avec JR Pass, par personne', '', '', '', totalBudgetQuotidien() + verdict.totalAvecPass]);
+  budgetData.push(['Verdict', verdict.statut === 'egalite' ? 'Égalité' : verdict.statut === 'pass' ? 'JR Pass plus avantageux' : 'Billets à l\'unité plus avantageux']);
   const wsBudget = XLSX.utils.aoa_to_sheet(budgetData);
-  wsBudget['!cols'] = [{ wch: 24 }, { wch: 24 }, { wch: 18 }, { wch: 16 }, { wch: 16 }];
+  wsBudget['!cols'] = [{ wch: 34 }, { wch: 24 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 24 }];
   XLSX.utils.book_append_sheet(wb, wsBudget, 'Budget');
 
   XLSX.writeFile(wb, 'construire-son-itineraire.xlsx');
 }
 
 function effacerTout() {
-  if (!confirm('Effacer toutes les données et revenir à l\'état initial ?')) return;
+  if (!confirm('Effacer toutes les données ? L\'outil repartira vide, sans destinations, sans dates et sans budget.')) return;
   localStorage.removeItem(STORAGE_KEY);
   chargerEtat();
   renderAll();
